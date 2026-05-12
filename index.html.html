@@ -1,0 +1,2287 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Don Quijote Barbería — Desde 1970</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lato:wght@300;400;700&family=Oswald:wght@400;500;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Montserrat:wght@300;400;600;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --color-cream:    #F5E6D3;
+      --color-brown:    #4A2C2A;
+      --color-burgundy: #6E0F1C;
+      --color-gold:     #C5A059;
+      --color-black:    #1a1a1a;
+      --color-dark-mid: #130a0a;
+      /* Música */
+      --cream:       #F9F5EE;
+      --cream-deep:  #F0EAD8;
+      --ink:         #1A1410;
+      --ink-soft:    #3D2E1E;
+      --gold-m:      #B8943F;
+      --gold-light:  #D4AF6A;
+      --gold-pale:   #EDD99A;
+      --rock-bg:     #1C0D0D;
+      --rock-accent: #8B2030;
+      --rock-mid:    #C4956A;
+      --rock-text:   #F5E8D8;
+      --reg-bg:      #150F02;
+      --reg-accent:  #C4880A;
+      --reg-mid:     #8B5E3C;
+      --reg-text:    #F5EDD5;
+      --pop-bg:      #12100E;
+      --pop-accent:  #C9A96E;
+      --pop-mid:     #9B8060;
+      --pop-text:    #F8F0E3;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background-color: var(--color-cream);
+      color: var(--color-brown);
+      font-family: 'Lato', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* ─── CURSOR ─── */
+    .cursor { position: fixed; width: 10px; height: 10px; background: var(--color-gold); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%, -50%); transition: transform 0.1s ease; }
+    .cursor-ring { position: fixed; width: 36px; height: 36px; border: 1px solid rgba(197,160,89,0.5); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%, -50%); transition: transform 0.15s ease, width 0.3s ease, height 0.3s ease; }
+
+    /* ─── PROGRESS BAR ─── */
+    .progress-bar { position: fixed; top: 0; left: 0; height: 2px; background: var(--color-gold); z-index: 200; transition: width 0.1s linear; width: 0%; }
+
+    /* ─── TEXTURE OVERLAY ─── */
+    #texture-overlay { position: fixed; inset: 0; pointer-events: none; z-index: 60; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E"); mix-blend-mode: multiply; opacity: 0.5; }
+
+    /* ─── 3D CANVAS ─── */
+    #canvas-container { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; z-index: 15; pointer-events: none; }
+
+    .content-overlay { position: relative; z-index: 20; }
+
+    /* ─── SCROLL REVEAL ─── */
+    .reveal        { opacity: 0; transform: translateY(40px);  transition: opacity 0.8s ease, transform 0.8s ease; }
+    .reveal.visible        { opacity: 1; transform: translateY(0); }
+    .reveal-left   { opacity: 0; transform: translateX(-40px); transition: opacity 0.8s ease, transform 0.8s ease; }
+    .reveal-left.visible   { opacity: 1; transform: translateX(0); }
+    .reveal-right  { opacity: 0; transform: translateX(40px);  transition: opacity 0.8s ease, transform 0.8s ease; }
+    .reveal-right.visible  { opacity: 1; transform: translateX(0); }
+    .d1 { transition-delay: 0.1s; } .d2 { transition-delay: 0.2s; } .d3 { transition-delay: 0.3s; } .d4 { transition-delay: 0.4s; } .d5 { transition-delay: 0.5s; }
+
+    /* ─── TYPOGRAPHY HELPERS ─── */
+    .font-serif   { font-family: 'Playfair Display', serif; }
+    .font-script  { font-family: 'Great Vibes', cursive; }
+    .font-poster  { font-family: 'Oswald', sans-serif; }
+    .font-sans    { font-family: 'Lato', sans-serif; }
+
+    /* ─── NAV ─── */
+    nav#navbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 70;
+      background-color: var(--color-burgundy);
+      border-top: 4px solid #4a0a13;
+      border-bottom: 4px solid #4a0a13;
+      transition: padding 0.3s, background 0.3s;
+    }
+    .nav-inner { max-width: 1280px; margin: 0 auto; padding: 0 2rem; border-top: 1px dashed rgba(245,230,211,0.4); border-bottom: 1px dashed rgba(245,230,211,0.4); position: relative; }
+    .nav-content { padding: 0.75rem 0; display: flex; justify-content: space-between; align-items: center; color: var(--color-cream); }
+    .nav-icons { display: flex; gap: 1rem; }
+    .nav-icons a { color: var(--color-cream); text-decoration: none; transition: color .2s; }
+    .nav-icons a:hover { color: var(--color-gold); }
+    .nav-links { display: flex; gap: 2.5rem; }
+    .nav-links a { color: var(--color-cream); text-decoration: none; font-family: 'Lato', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; transition: color .2s; position: relative; cursor: pointer; }
+    .nav-links a::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 0; height: 1px; background: var(--color-gold); transition: width 0.3s; }
+    .nav-links a:hover { color: var(--color-gold); }
+    .nav-links a:hover::after { width: 100%; }
+    .nav-links a.active-section { color: var(--color-gold); }
+    .nav-cta { color: var(--color-black); background: var(--color-gold); padding: 0.6rem 1.6rem; font-family: 'Oswald', sans-serif; font-size: 0.65rem; letter-spacing: 0.2em; text-transform: uppercase; text-decoration: none; transition: background .2s, color .2s; cursor: pointer; }
+    .nav-cta:hover { background: var(--color-cream); }
+    .nav-hamburger { display: none; flex-direction: column; gap: 5px; background: none; border: none; cursor: pointer; padding: 4px; }
+    .nav-hamburger span { display: block; width: 22px; height: 2px; background: var(--color-cream); transition: all .3s; }
+    svg { display: inline-block; vertical-align: middle; }
+    .mobile-menu { display: none; }
+
+    /* ─── HERO ─── */
+    header { position: relative; width: 100%; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 7rem; overflow: hidden; background-color: #1a1a1a; }
+    .hero-bg { position: absolute; inset: 0; background-image: url('https://images.unsplash.com/photo-1503951914875-452162b0f3f1?q=80&w=2000&auto=format&fit=crop'); background-size: cover; background-position: center 75%; transform: scale(1.1); opacity: 0.3; }
+    .hero-overlay-dark { position: absolute; inset: 0; background-color: #1a1a1a; mix-blend-mode: multiply; opacity: 0.4; }
+    .hero-overlay-radial { position: absolute; inset: 0; background: radial-gradient(circle at center, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.8) 100%); }
+    .hero-content { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 1rem 4rem; width: 100%; max-width: 1152px; margin: 0 auto; }
+    .hero-script { font-family: 'Great Vibes', cursive; font-size: 4rem; color: var(--color-gold); margin-bottom: 2rem; text-shadow: 0 4px 20px rgba(0,0,0,0.6); }
+    .hero-tagline { display: flex; justify-content: center; align-items: center; gap: 2rem; color: var(--color-gold); font-family: 'Lato', sans-serif; font-size: 11px; text-transform: uppercase; letter-spacing: 0.6em; margin-bottom: 2.5rem; opacity: 0.9; }
+    .hero-tagline .line { height: 1px; width: 80px; background-color: rgba(197,160,89,0.5); }
+    .hero-title-wrap { display: flex; flex-direction: column; align-items: center; margin-bottom: 2.5rem; }
+    .hero-title { font-family: 'Oswald', sans-serif; font-size: clamp(5rem, 12vw, 10rem); text-transform: uppercase; color: var(--color-cream); line-height: 0.9; letter-spacing: 0.05em; text-shadow: 2px 4px 20px rgba(0,0,0,0.8); }
+    .hero-barberia { font-family: 'Oswald', sans-serif; font-size: clamp(1.5rem, 3vw, 2.5rem); text-transform: uppercase; color: var(--color-gold); letter-spacing: 0.85em; margin-top: 1.8rem; text-shadow: 0 4px 20px rgba(0,0,0,0.6); }
+    .hero-subtitle-row { display: flex; align-items: center; justify-content: center; gap: 2.5rem; width: 100%; margin-bottom: 2.5rem; }
+    .hero-subtitle-row .hline { height: 1px; flex: 1; max-width: 120px; background-color: rgba(197,160,89,0.6); }
+    .hero-subtitle-text { font-family: 'Oswald', sans-serif; font-size: clamp(0.8rem, 1.5vw, 1.4rem); letter-spacing: 0.6em; text-transform: uppercase; color: var(--color-cream); white-space: nowrap; text-shadow: 0 2px 8px rgba(0,0,0,0.6); }
+    .hero-quote { display: flex; flex-direction: column; gap: 0.75rem; margin-bottom: 4rem; }
+    .hero-quote p:first-child { font-family: 'Playfair Display', serif; font-size: clamp(1.2rem, 2.5vw, 2rem); color: var(--color-cream); font-style: italic; font-weight: 500; line-height: 1.3; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+    .hero-quote p:last-child { font-family: 'Playfair Display', serif; font-size: clamp(1rem, 2vw, 1.6rem); color: rgba(245,230,211,0.8); font-style: italic; line-height: 1.3; text-shadow: 0 2px 12px rgba(0,0,0,0.6); }
+    .hero-buttons { display: flex; gap: 2rem; justify-content: center; flex-wrap: wrap; }
+    .btn-primary { background-color: var(--color-burgundy); color: var(--color-cream); padding: 1.25rem 3.5rem; text-transform: uppercase; font-family: 'Oswald', sans-serif; font-size: 0.9rem; letter-spacing: 0.2em; border: 1px solid var(--color-burgundy); cursor: pointer; transition: background-color .3s, transform .3s; box-shadow: 0 10px 40px rgba(0,0,0,0.4); text-decoration: none; display: inline-block; }
+    .btn-primary:hover { background-color: var(--color-brown); transform: scale(1.05); }
+    .btn-outline { background: transparent; border: 2px solid rgba(245,230,211,0.3); color: var(--color-cream); padding: 1.25rem 3.5rem; text-transform: uppercase; font-family: 'Oswald', sans-serif; font-size: 0.9rem; letter-spacing: 0.2em; cursor: pointer; transition: background-color .3s, color .3s; text-decoration: none; display: inline-block; }
+    .btn-outline:hover { background-color: var(--color-cream); color: #1a1a1a; }
+    .hero-scroll-indicator { position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; opacity: 0.4; }
+    .scroll-line { width: 1px; height: 3rem; background: linear-gradient(to bottom, var(--color-gold), transparent); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .hero-stats { display: flex; gap: 3rem; align-items: center; margin-top: 1rem; }
+    .hero-stats .stat-sep { width: 1px; height: 40px; background: rgba(197,160,89,0.2); }
+    .hero-stats .stat-num { font-family: 'Oswald', sans-serif; font-size: 2.5rem; color: var(--color-gold); }
+    .hero-stats .stat-label { font-family: 'Oswald', sans-serif; font-size: 0.5rem; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(245,230,211,0.4); margin-top: 2px; }
+
+    /* ─── DIVIDER ─── */
+    .divider { display: flex; align-items: center; justify-content: center; gap: 1rem; width: 100%; max-width: 20rem; margin: 2rem auto; opacity: 0.8; }
+    .divider .dline { height: 1px; flex: 1; }
+    .divider .dline.dark  { background-color: var(--color-brown); }
+    .divider .dline.light { background-color: var(--color-gold); }
+    .divider .diamond { width: 8px; height: 8px; transform: rotate(45deg); }
+    .divider .diamond.dark  { background-color: var(--color-brown); }
+    .divider .diamond.light { background-color: var(--color-gold); }
+
+    /* ─── SECTION TITLE ─── */
+    .section-title { text-align: center; margin-bottom: 4rem; }
+    .section-script { font-family: 'Great Vibes', cursive; font-size: 2.5rem; margin-bottom: 0.5rem; }
+    .section-script.dark  { color: var(--color-burgundy); }
+    .section-script.light { color: var(--color-gold); }
+    .section-h2 { font-family: 'Oswald', sans-serif; font-size: clamp(2rem, 4vw, 3.5rem); text-transform: uppercase; letter-spacing: 0.2em; }
+    .section-h2.dark  { color: var(--color-brown); }
+    .section-h2.light { color: var(--color-cream); }
+
+    /* ─── INNER ─── */
+    .inner { max-width: 1152px; margin: 0 auto; padding: 0 2rem; }
+
+    /* ─── SECTION: EXPERIENCIA ─── */
+    #experiencia { position: relative; z-index: 20; padding: 8rem 2rem; background-color: var(--color-cream); }
+    .pillars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5rem; }
+    .pillar-card { background-color: var(--color-cream); padding: 4px; box-shadow: 0 20px 60px rgba(0,0,0,0.12); transition: transform .5s ease; }
+    .pillar-card:hover { transform: translateY(-1rem); }
+    .pillar-inner { border: 1px solid var(--color-brown); outline: 1px solid var(--color-brown); outline-offset: -4px; background-color: var(--color-cream); padding: 3rem; height: 100%; display: flex; flex-direction: column; align-items: center; text-align: center; }
+    .pillar-icon { color: var(--color-burgundy); margin-bottom: 2rem; padding: 1.25rem; border: 1px solid rgba(110,15,28,0.1); border-radius: 50%; background-color: rgba(110,15,28,0.05); display: inline-flex; }
+    .pillar-title { font-family: 'Playfair Display', serif; font-size: 1.4rem; margin-bottom: 1.5rem; color: var(--color-brown); font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; }
+    .pillar-desc { font-family: 'Lato', sans-serif; font-size: 0.9rem; line-height: 1.8; color: rgba(74,44,42,0.7); }
+
+    /* ─── SECTION: NOSOTROS ─── */
+    #nosotros { position: relative; z-index: 20; }
+    .nosotros-intro { background-color: var(--color-black); padding: 7rem 2rem; text-align: center; position: relative; overflow: hidden; }
+    .nosotros-intro::before { content: 'TRADICIÓN'; position: absolute; font-family: 'Oswald', sans-serif; font-weight: 700; font-size: 18vw; color: rgba(197,160,89,0.04); top: 50%; left: 50%; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none; letter-spacing: -0.02em; }
+    .nosotros-intro .script { font-family: 'Great Vibes', cursive; color: var(--color-gold); font-size: 3.5rem; display: block; }
+    .nosotros-intro .ornament { display: flex; align-items: center; gap: 1.5rem; justify-content: center; margin: 1.5rem 0; }
+    .nosotros-intro .ornament::before, .nosotros-intro .ornament::after { content: ''; flex: 1; max-width: 120px; height: 1px; background: rgba(197,160,89,0.2); }
+    .nosotros-intro .ornament::after { transform: rotate(180deg); }
+    .nosotros-intro .ornament span { font-family: 'Oswald', sans-serif; font-size: 0.6rem; letter-spacing: 0.5em; color: rgba(245,230,211,0.3); text-transform: uppercase; }
+    .nosotros-intro h2 { font-family: 'Oswald', sans-serif; font-size: clamp(5rem, 12vw, 12rem); text-transform: uppercase; color: var(--color-cream); line-height: 0.85; letter-spacing: -0.02em; text-shadow: 2px 4px 20px rgba(0,0,0,0.5); }
+    .editorial-grid { display: grid; grid-template-columns: 1fr 1fr; min-height: 80vh; }
+    .editorial-text { padding: 6rem 4rem 6rem 6rem; display: flex; flex-direction: column; justify-content: center; border-right: 1px solid rgba(74,44,42,0.07); background-color: var(--color-cream); }
+    .editorial-text .sub-label { font-family: 'Oswald', sans-serif; font-size: 0.6rem; color: var(--color-burgundy); font-weight: 700; letter-spacing: 0.4em; text-transform: uppercase; display: block; margin-bottom: 1.5rem; }
+    .editorial-text h3 { font-family: 'Oswald', sans-serif; font-size: clamp(2.5rem, 4vw, 5rem); color: var(--color-brown); text-transform: uppercase; margin-bottom: 2.5rem; line-height: 0.92; }
+    .editorial-text h3 span { opacity: 0.5; }
+    .editorial-rule { width: 64px; height: 2px; background: var(--color-burgundy); margin-bottom: 2.5rem; }
+    .editorial-copy { display: flex; flex-direction: column; gap: 2rem; font-size: 1rem; line-height: 1.85; font-weight: 300; color: var(--color-brown); }
+    .editorial-copy blockquote { font-family: 'Playfair Display', serif; font-size: 1.15rem; border-left: 3px solid var(--color-gold); padding-left: 1.8rem; padding-top: 0.5rem; padding-bottom: 0.5rem; font-style: italic; color: var(--color-brown); }
+    .editorial-buttons { margin-top: 3rem; display: flex; gap: 1.5rem; flex-wrap: wrap; }
+    .btn-filled { background: var(--color-burgundy); color: var(--color-cream); padding: 1.1rem 2.8rem; font-family: 'Oswald', sans-serif; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; border: none; cursor: pointer; text-decoration: none; display: inline-block; transition: background .3s, color .3s; }
+    .btn-filled:hover { background: var(--color-gold); color: var(--color-black); }
+    .btn-ghost { background: transparent; color: var(--color-brown); padding: 1.1rem 2.8rem; font-family: 'Oswald', sans-serif; font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; border: 1px solid rgba(74,44,42,0.25); cursor: pointer; text-decoration: none; display: inline-block; transition: all .3s; }
+    .btn-ghost:hover { background: var(--color-brown); color: var(--color-cream); }
+    .editorial-visual { background: var(--color-black); display: flex; align-items: center; justify-content: center; padding: 5rem; position: relative; overflow: hidden; }
+    .year-ghost { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: 'Oswald', sans-serif; font-size: 16rem; font-weight: 700; color: rgba(197,160,89,0.04); pointer-events: none; white-space: nowrap; }
+    .editorial-frame { position: relative; width: 100%; max-width: 420px; }
+    .editorial-frame img { width: 100%; height: auto; display: block; filter: grayscale(1) sepia(0.1) contrast(1.1); box-shadow: 28px 28px 0 var(--color-burgundy); }
+    .editorial-frame::before { content: ''; position: absolute; inset: -12px; border: 1px solid rgba(197,160,89,0.2); pointer-events: none; }
+    .quality-badge { position: absolute; bottom: -18px; right: -18px; background: var(--color-gold); padding: 1.8rem 2.2rem; z-index: 5; }
+    .quality-badge p:first-child { font-family: 'Oswald', sans-serif; font-size: 0.5rem; letter-spacing: 0.3em; color: var(--color-black); text-transform: uppercase; }
+    .quality-badge p:last-child { font-family: 'Oswald', sans-serif; font-size: 2rem; font-weight: 700; color: var(--color-black); line-height: 1; }
+
+    /* ─── SECTION: HISTORIA ─── */
+    #historia { padding: 8rem 2rem; background-color: var(--color-cream); border-top: 1px solid rgba(74,44,42,0.1); position: relative; overflow: hidden; }
+    #historia .inner { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center; }
+    .historia-img-wrap { position: relative; }
+    .historia-img-shadow { position: absolute; inset: 0; background-color: var(--color-gold); transform: translate(2rem, 2rem); opacity: 0.2; transition: transform .3s; }
+    .historia-img-wrap:hover .historia-img-shadow { transform: translate(1rem, 1rem); }
+    .historia-img { position: relative; z-index: 10; width: 100%; height: 700px; object-fit: cover; filter: grayscale(40%) sepia(15%); border: 1px solid rgba(74,44,42,0.1); box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+    .historia-badge { position: absolute; bottom: -2.5rem; left: -2.5rem; z-index: 20; width: 11rem; height: 11rem; background-color: var(--color-burgundy); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--color-cream); padding: 1rem; transform: rotate(12deg); box-shadow: 0 20px 40px rgba(0,0,0,0.3); border: 8px solid var(--color-cream); }
+    .historia-badge-inner { border: 1px dashed rgba(245,230,211,0.3); width: 100%; height: 100%; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Oswald', sans-serif; text-transform: uppercase; }
+    .historia-badge-inner span:first-child { font-size: 10px; letter-spacing: 0.3em; opacity: 0.6; }
+    .historia-badge-inner span:last-child { font-size: 2.5rem; font-weight: 700; }
+    .historia-text .script { font-family: 'Great Vibes', cursive; font-size: 3.5rem; color: var(--color-burgundy); margin-bottom: 1rem; }
+    .historia-headline { font-family: 'Oswald', sans-serif; font-size: clamp(3rem, 6vw, 5.5rem); text-transform: uppercase; color: var(--color-brown); margin-bottom: 2.5rem; line-height: 0.85; letter-spacing: -0.02em; }
+    .historia-headline span { color: var(--color-gold); }
+    .historia-copy { display: flex; flex-direction: column; gap: 2rem; }
+    .historia-copy blockquote { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: rgba(74,44,42,0.8); line-height: 1.7; font-style: italic; }
+    .historia-copy p { font-family: 'Lato', sans-serif; font-size: 1rem; color: rgba(74,44,42,0.9); line-height: 1.8; }
+
+    /* ─── SECTION: EQUIPO ─── */
+    #equipo { padding: 8rem 2rem; background: var(--color-dark-mid); position: relative; z-index: 20; }
+    .equipo-header { max-width: 1152px; margin: 0 auto 4rem; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 2rem; }
+    .equipo-header .script { font-family: 'Great Vibes', cursive; font-size: 2.5rem; color: var(--color-gold); display: block; }
+    .equipo-header h2 { font-family: 'Oswald', sans-serif; font-size: clamp(3.5rem, 6vw, 7rem); text-transform: uppercase; color: var(--color-cream); margin-top: 0.5rem; line-height: 0.9; }
+    .equipo-header .equipo-desc { font-size: 0.75rem; color: rgba(245,230,211,0.35); font-weight: 300; max-width: 280px; line-height: 1.8; text-align: right; }
+    .team-grid { max-width: 1152px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1.5rem; }
+    .team-card { position: relative; overflow: hidden; }
+    .team-card img { width: 100%; height: 100%; min-height: 400px; object-fit: cover; display: block; filter: grayscale(0.6) sepia(0.15); transition: transform 0.8s ease, filter 0.4s ease; }
+    .team-card:hover img { transform: scale(1.06); filter: grayscale(0) sepia(0.1); }
+    .team-card-overlay { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10,5,5,0.9) 0%, transparent 60%); display: flex; flex-direction: column; justify-content: flex-end; padding: 2.5rem; }
+    .team-card-overlay h4 { font-family: 'Oswald', sans-serif; font-size: 1.4rem; font-weight: 700; text-transform: uppercase; color: var(--color-cream); line-height: 1; }
+    .team-card-overlay p { font-family: 'Oswald', sans-serif; font-size: 0.55rem; letter-spacing: 0.4em; color: var(--color-gold); margin-top: 0.4rem; text-transform: uppercase; }
+    .team-card.featured .team-card-overlay h4 { font-size: 2.2rem; }
+
+    /* ─── SECTION: TESTIMONIOS ─── */
+    #testimonios { padding: 8rem 2rem; background-color: var(--color-cream); position: relative; z-index: 20; }
+    .testimonios-grid { max-width: 1152px; margin: 4rem auto 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 3rem; }
+    .testimonio { border-top: 2px solid var(--color-burgundy); padding-top: 2.5rem; }
+    .testimonio blockquote { font-family: 'Playfair Display', serif; font-size: 1rem; line-height: 1.8; font-style: italic; color: var(--color-brown); margin-bottom: 2rem; }
+    .testimonio-author { font-family: 'Oswald', sans-serif; font-size: 0.65rem; letter-spacing: 0.35em; text-transform: uppercase; color: var(--color-burgundy); }
+    .stars { color: var(--color-gold); font-size: 0.8rem; margin-bottom: 1rem; letter-spacing: 0.15em; }
+
+    /* ─── SECTION: VALORES ─── */
+    #valores { background: var(--color-black); padding: 7rem 2rem; border-top: 1px solid rgba(197,160,89,0.1); position: relative; z-index: 20; }
+    .valores-grid { max-width: 1152px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border: 1px solid rgba(255,255,255,0.04); }
+    .valor-item { padding: 4rem 3.5rem; border-right: 1px solid rgba(255,255,255,0.04); text-align: center; }
+    .valor-item:last-child { border-right: none; }
+    .valor-item .script { font-family: 'Great Vibes', cursive; font-size: 3rem; color: var(--color-gold); display: block; }
+    .valor-item .icon-line { width: 40px; height: 1px; background: var(--color-gold); margin: 1.5rem auto; }
+    .valor-item .valor-subtitle { font-family: 'Oswald', sans-serif; font-size: 0.55rem; color: var(--color-gold); margin-bottom: 1rem; letter-spacing: 0.4em; text-transform: uppercase; display: block; }
+    .valor-item p { font-family: 'Lato', sans-serif; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: rgba(245,230,211,0.35); line-height: 2; font-weight: 300; }
+
+    /* ─── SECTION: RESERVA ─── */
+    #reserva { background: var(--color-burgundy); padding: 8rem 2rem; display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center; position: relative; overflow: hidden; z-index: 20; }
+    #reserva::before { content: ''; position: absolute; top: -50%; right: -10%; width: 600px; height: 600px; border-radius: 50%; background: rgba(0,0,0,0.15); pointer-events: none; }
+    .reserva-left .script { font-family: 'Great Vibes', cursive; font-size: 3rem; color: rgba(245,230,211,0.5); display: block; }
+    .reserva-left h2 { font-family: 'Oswald', sans-serif; font-size: clamp(3.5rem, 6vw, 7.5rem); text-transform: uppercase; color: var(--color-cream); margin-top: 0.5rem; line-height: 0.9; }
+    .reserva-rule { width: 60px; height: 1px; background: rgba(245,230,211,0.3); margin: 2.5rem 0; }
+    .reserva-left > p { font-family: 'Lato', sans-serif; font-size: 0.9rem; color: rgba(245,230,211,0.6); line-height: 1.9; font-weight: 300; max-width: 360px; }
+    .reserva-info { margin-top: 3rem; display: flex; flex-direction: column; gap: 1.2rem; }
+    .reserva-info-item { display: flex; align-items: center; gap: 1rem; }
+    .reserva-dot { width: 6px; height: 6px; background: var(--color-gold); border-radius: 50%; flex-shrink: 0; }
+    .reserva-info-item p { font-family: 'Oswald', sans-serif; font-size: 0.55rem; letter-spacing: 0.4em; text-transform: uppercase; color: rgba(245,230,211,0.5); }
+    .cta-form { display: flex; flex-direction: column; gap: 1.2rem; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    .form-field { display: flex; flex-direction: column; gap: 0.5rem; }
+    .form-field label { font-family: 'Oswald', sans-serif; font-size: 0.55rem; letter-spacing: 0.4em; text-transform: uppercase; color: rgba(245,230,211,0.5); }
+    .form-field input, .form-field select { background: rgba(0,0,0,0.25); border: 1px solid rgba(245,230,211,0.15); color: var(--color-cream); padding: 1rem 1.2rem; font-family: 'Lato', sans-serif; font-size: 0.85rem; font-weight: 300; outline: none; transition: border-color .3s; }
+    .form-field input::placeholder { color: rgba(245,230,211,0.25); }
+    .form-field input:focus, .form-field select:focus { border-color: var(--color-gold); }
+    .form-field select option { background: var(--color-brown); color: var(--color-cream); }
+    .btn-cta-submit { background: var(--color-gold); color: var(--color-black); padding: 1.2rem 3rem; font-family: 'Oswald', sans-serif; font-size: 0.75rem; letter-spacing: 0.3em; text-transform: uppercase; border: none; cursor: pointer; transition: background .3s; align-self: flex-start; margin-top: 0.5rem; }
+    .btn-cta-submit:hover { background: var(--color-cream); }
+
+    /* ─── FOOTER ─── */
+    footer { background: var(--color-black); color: var(--color-cream); padding: 5rem 2rem 3rem; position: relative; z-index: 20; border-top: 1px solid rgba(197,160,89,0.08); }
+    .footer-grid { max-width: 1152px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 5rem; margin-bottom: 4rem; }
+    .footer-brand-col .brand-main { font-family: 'Oswald', sans-serif; font-size: 2rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; line-height: 1; }
+    .footer-brand-col .brand-script { font-family: 'Great Vibes', cursive; font-size: 1.5rem; color: var(--color-gold); display: block; margin-top: 4px; }
+    .footer-brand-col p { margin-top: 1.5rem; font-size: 0.78rem; color: rgba(245,230,211,0.35); line-height: 1.9; font-weight: 300; max-width: 280px; }
+    .footer-brand-col .footer-socials { margin-top: 2rem; display: flex; gap: 1rem; }
+    .footer-social-link { width: 36px; height: 36px; border: 1px solid rgba(197,160,89,0.2); display: flex; align-items: center; justify-content: center; color: rgba(197,160,89,0.5); text-decoration: none; font-size: 0.65rem; transition: all .3s; }
+    .footer-social-link:hover { border-color: var(--color-gold); color: var(--color-gold); }
+    .footer-col h5 { font-family: 'Oswald', sans-serif; font-size: 0.6rem; letter-spacing: 0.4em; text-transform: uppercase; color: var(--color-gold); margin-bottom: 1.8rem; }
+    .footer-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.9rem; }
+    .footer-col ul li a { font-size: 0.78rem; color: rgba(245,230,211,0.4); text-decoration: none; font-weight: 300; transition: color .3s; cursor: pointer; }
+    .footer-col ul li a:hover { color: var(--color-cream); }
+    .footer-bottom { max-width: 1152px; margin: 0 auto; padding-top: 2rem; border-top: 1px solid rgba(255,255,255,0.04); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+    .footer-bottom p { font-family: 'Lato', sans-serif; font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: rgba(245,230,211,0.2); }
+
+    /* ═══════════════════════════════════════════════════
+       SECTION: CORTE PRECISO — PANTALLA COMPLETA
+    ═══════════════════════════════════════════════════ */
+    #corte-preciso {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: var(--color-cream);
+      overflow-y: auto;
+      overflow-x: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(60px);
+      transition: opacity 0.7s cubic-bezier(0.22,1,0.36,1), transform 0.7s cubic-bezier(0.22,1,0.36,1);
+    }
+    #corte-preciso.open {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+
+    /* Corte Preciso close/back bar */
+    .cp-close-btn {
+      position: sticky;
+      top: 0;
+      z-index: 600;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 2rem;
+      background: var(--color-burgundy);
+      border-top: 3px solid #4a0a13;
+      border-bottom: 3px solid #4a0a13;
+      width: 100%;
+    }
+    .cp-close-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .cp-close-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--color-gold);
+    }
+    .cp-back-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      background: none;
+      border: 1px solid rgba(245,230,211,0.3);
+      color: var(--color-cream);
+      padding: 0.5rem 1.4rem;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .cp-back-btn:hover { background: rgba(245,230,211,0.1); border-color: var(--color-gold); color: var(--color-gold); }
+    .cp-back-arrow { width: 12px; height: 12px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); display: inline-block; }
+
+    /* ── BARBERÍA CONTENT inside Corte Preciso ── */
+    .cp-content {
+      display: flex;
+      height: calc(100vh - 58px);
+      overflow: hidden;
+      font-family: 'Montserrat', sans-serif;
+    }
+
+    /* Sidebar barbería */
+    .cp-sidebar {
+      width: 280px;
+      background: #1e0507;
+      border-right: 1px solid rgba(184,146,74,.25);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .cp-sidebar::before {
+      content:'';
+      position:absolute;
+      inset:0;
+      background: repeating-linear-gradient(-45deg,transparent,transparent 40px,rgba(184,146,74,.025) 40px,rgba(184,146,74,.025) 41px);
+      pointer-events: none;
+    }
+    .cp-sidebar-logo {
+      padding: 2.5rem 2rem 1.5rem;
+      border-bottom: 1px solid rgba(184,146,74,.2);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+    .cp-logo-crest {
+      width: 48px; height: 48px;
+      border: 2px solid #b8924a;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 0.8rem;
+      color: #b8924a;
+      font-size: 1.2rem;
+    }
+    .cp-sidebar-nav {
+      padding: 1.2rem 0;
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      overflow-y: auto;
+    }
+    .cp-nav-label {
+      font-size: 9px; letter-spacing:.35em; color: rgba(240,227,200,.3);
+      text-transform: uppercase; padding: 0 1.5rem; margin-bottom: .6rem; font-weight: 700;
+    }
+    .cp-nav-item {
+      display: flex; align-items: center; gap: .65rem;
+      padding: .7rem 1.5rem; font-size: 11px; letter-spacing: .22em;
+      text-transform: uppercase; color: rgba(240,227,200,.5);
+      cursor: pointer; border-left: 3px solid transparent;
+      transition: all .3s ease; font-weight: 600;
+    }
+    .cp-nav-item:hover { color: #f0e3c8; background: rgba(184,146,74,.05); }
+    .cp-nav-item.active { color: #d4af6a; border-left-color: #b8924a; background: rgba(184,146,74,.1); }
+    .cp-nav-item .dot { width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.4;flex-shrink:0; }
+    .cp-badge { margin-left:auto;font-size:8px;letter-spacing:.2em;background:#b8924a;color:#1e0507;padding:2px 7px;font-weight:800; }
+    .cp-sidebar-footer {
+      padding: 1.5rem 2rem;
+      border-top: 1px solid rgba(184,146,74,.15);
+      position: relative; z-index: 1;
+    }
+
+    /* Main content area */
+    .cp-main { flex:1; overflow:hidden; display:flex; flex-direction:column; }
+
+    /* Views */
+    .cp-view { display:flex;flex-direction:column;height:100%; }
+    .cp-view.hidden { display:none !important; }
+    .cp-view-header {
+      padding: 2rem 3rem;
+      background: white;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      flex-shrink: 0;
+    }
+    .cp-view-body { flex:1; overflow-y:auto; padding: 2.5rem 3rem; }
+    .cp-view-body::-webkit-scrollbar { width:4px; }
+    .cp-view-body::-webkit-scrollbar-track { background: #ede4d4; }
+    .cp-view-body::-webkit-scrollbar-thumb { background: rgba(184,146,74,.4); border-radius:2px; }
+
+    /* Service cards */
+    .cp-service-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:1.5rem; }
+    .cp-service-card {
+      background:white; border:1px solid rgba(0,0,0,.07);
+      padding:2rem 1.75rem; display:flex; flex-direction:column;
+      position:relative; cursor:pointer;
+      transition:all .4s cubic-bezier(.165,.84,.44,1); overflow:hidden;
+    }
+    .cp-service-card::before {
+      content:''; position:absolute; top:0;left:0;right:0; height:2px;
+      background:linear-gradient(90deg,#7a1020,#b8924a);
+      transform:scaleX(0); transform-origin:left; transition:transform .4s ease;
+    }
+    .cp-service-card:hover { transform:translateY(-6px); box-shadow:0 20px 40px rgba(30,5,7,.1); border-color:rgba(184,146,74,.3); }
+    .cp-service-card:hover::before { transform:scaleX(1); }
+    .cp-service-cat {
+      font-size:8px; letter-spacing:.35em; text-transform:uppercase;
+      font-weight:700; color:#b8924a; margin-bottom:.9rem;
+      display:flex; align-items:center; gap:.5rem;
+    }
+    .cp-service-cat::before { content:''; display:block; width:18px;height:1px;background:#b8924a; }
+    .cp-service-price-row { display:flex; align-items:baseline; gap:.5rem; margin-bottom:.8rem; }
+    .cp-service-price { font-family:'Bebas Neue',sans-serif; font-size:2.2rem; color:#7a1020; line-height:1; }
+    .cp-service-time { font-size:10px; color:rgba(22,16,14,.4); letter-spacing:.15em; text-transform:uppercase; font-weight:600; }
+    .cp-btn-select {
+      margin-top:auto; padding:.65rem 1.2rem;
+      border:1.5px solid #7a1020; color:#7a1020;
+      font-family:'Bebas Neue',sans-serif; font-size:.95rem;
+      letter-spacing:.12em; text-transform:uppercase;
+      background:transparent; cursor:pointer; transition:all .3s; text-align:center;
+    }
+    .cp-btn-select:hover { background:#7a1020; color:white; }
+
+    /* Barbers grid */
+    .cp-barbers-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:1.75rem; }
+    .cp-barber-card {
+      background:white; border:1px solid rgba(0,0,0,.06); overflow:hidden;
+      cursor:pointer; transition:all .35s ease; position:relative;
+    }
+    .cp-barber-card:hover { border-color:#b8924a; box-shadow:0 16px 40px rgba(30,5,7,.12); }
+    .cp-barber-img-wrap { height:260px; overflow:hidden; position:relative; }
+    .cp-barber-img-wrap img { width:100%;height:100%;object-fit:cover;filter:grayscale(30%);transition:all .6s ease; }
+    .cp-barber-card:hover .cp-barber-img-wrap img { filter:grayscale(0%);transform:scale(1.05); }
+    .cp-barber-overlay {
+      position:absolute;inset:0;background:rgba(122,16,32,.75);
+      display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .35s;
+    }
+    .cp-barber-card:hover .cp-barber-overlay { opacity:1; }
+    .cp-barber-cta { border:2px solid white;color:white;font-family:'Bebas Neue',sans-serif;font-size:1rem;letter-spacing:.12em;padding:.55rem 1.6rem; }
+    .cp-barber-info { padding:1.25rem;text-align:center;background:white; }
+
+    /* Calendar */
+    .cp-cal-wrap { background:white;border:1px solid rgba(0,0,0,.07);padding:1.75rem; }
+    .cp-cal-header { display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem; }
+    .cp-cal-grid-days { display:grid;grid-template-columns:repeat(7,1fr);gap:.35rem;margin-bottom:.4rem; }
+    .cp-cal-day-label { text-align:center;font-size:9px;letter-spacing:.22em;font-weight:700;text-transform:uppercase;color:rgba(22,16,14,.35);padding:.35rem 0; }
+    .cp-cal-grid { display:grid;grid-template-columns:repeat(7,1fr);gap:.35rem; }
+    .cp-cal-day {
+      aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+      font-family:'Bebas Neue',sans-serif;font-size:1.1rem;cursor:pointer;
+      border:1px solid transparent;transition:all .2s;color:#16100e;
+    }
+    .cp-cal-day:hover:not(.disabled) { background:#ede4d4;border-color:rgba(184,146,74,.3); }
+    .cp-cal-day.active { background:#7a1020;color:white;border-color:#7a1020;box-shadow:0 4px 14px rgba(122,16,32,.35); }
+    .cp-cal-day.disabled { opacity:.2;cursor:default; }
+
+    /* Time slots */
+    .cp-slots-grid { display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem; }
+    .cp-time-slot {
+      padding:.75rem;text-align:center;background:white;
+      border:1px solid rgba(0,0,0,.1);font-family:'Bebas Neue',sans-serif;
+      font-size:1rem;letter-spacing:.05em;cursor:pointer;transition:all .2s;
+    }
+    .cp-time-slot:hover { border-color:#b8924a;color:#b8924a; }
+    .cp-time-slot.selected { background:#b8924a;color:white;border-color:#b8924a; }
+
+    /* Summary card */
+    .cp-summary-card {
+      background:white;border:1px solid rgba(184,146,74,.3);
+      padding:2rem;position:sticky;top:0;
+    }
+    .cp-summary-row {
+      display:flex;gap:.9rem;align-items:flex-start;
+      padding:1rem 0;border-bottom:1px solid rgba(0,0,0,.05);
+    }
+    .cp-summary-icon {
+      width:38px;height:38px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      flex-shrink:0;font-size:1rem;
+    }
+    .cp-btn-primary {
+      width:100%;padding:1.1rem;background:#7a1020;color:white;
+      font-family:'Bebas Neue',sans-serif;font-size:1.1rem;letter-spacing:.15em;
+      border:none;cursor:pointer;transition:all .3s;
+    }
+    .cp-btn-primary:hover:not(:disabled) { background:#1e0507;transform:translateY(-2px);box-shadow:0 8px 24px rgba(122,16,32,.3); }
+    .cp-btn-primary:disabled { opacity:.4;cursor:not-allowed; }
+
+    /* Overlay detail panel */
+    #cp-overlay {
+      position:fixed;inset:0;z-index:700;
+      background:rgba(30,5,7,.45);backdrop-filter:blur(3px);
+      display:none;justify-content:flex-end;opacity:0;transition:opacity .3s;
+    }
+    #cp-overlay.open { display:flex; }
+    #cp-overlay.visible { opacity:1; }
+    #cp-detail-panel {
+      width:460px;background:#f5edd8;border-left:1px solid #b8924a;
+      height:100%;padding:2.5rem 2.75rem;display:flex;flex-direction:column;
+      transform:translateX(100%);transition:transform .4s cubic-bezier(.165,.84,.44,1);
+      overflow-y:auto;position:relative;
+    }
+    #cp-overlay.visible #cp-detail-panel { transform:translateX(0); }
+    .cp-panel-ornament {
+      width:100%;display:flex;align-items:center;gap:.9rem;margin:1.25rem 0;
+    }
+    .cp-panel-ornament::before,.cp-panel-ornament::after {
+      content:'';flex:1;height:1px;
+      background:linear-gradient(90deg,transparent,#b8924a,transparent);
+    }
+    .cp-panel-ornament span { color:#b8924a;font-size:.8rem; }
+
+    /* Dimmed */
+    .cp-dimmed { opacity:.3;pointer-events:none;transition:opacity .5s; }
+    .cp-deco-line {
+      display:flex;align-items:center;gap:.65rem;color:rgba(0,0,0,.2);margin-bottom:1.25rem;
+    }
+    .cp-deco-line::before,.cp-deco-line::after { content:'';flex:1;height:1px;background:rgba(0,0,0,.1); }
+
+    /* CP Toast */
+    #cp-toast {
+      position:fixed;bottom:2rem;right:2rem;background:#7a1020;color:white;
+      padding:1.5rem 2rem;display:none;z-index:800;
+      border-left:4px solid #b8924a;box-shadow:0 8px 32px rgba(0,0,0,.2);
+    }
+
+    /* ═══════════════════════════════════════════════════
+       SECTION: BANDA SONORA — PANTALLA COMPLETA
+    ═══════════════════════════════════════════════════ */
+    #banda-sonora {
+      position: fixed;
+      inset: 0;
+      z-index: 500;
+      background: var(--cream);
+      overflow-y: auto;
+      overflow-x: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(60px);
+      transition: opacity 0.7s cubic-bezier(0.22,1,0.36,1), transform 0.7s cubic-bezier(0.22,1,0.36,1);
+    }
+    #banda-sonora.open {
+      opacity: 1;
+      pointer-events: all;
+      transform: translateY(0);
+    }
+
+    /* Close button */
+    .bs-close-btn {
+      position: sticky;
+      top: 0;
+      z-index: 600;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 2rem;
+      background: var(--color-burgundy);
+      border-top: 3px solid #4a0a13;
+      border-bottom: 3px solid #4a0a13;
+      width: 100%;
+    }
+    .bs-close-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .bs-close-title {
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 0.4em;
+      text-transform: uppercase;
+      color: var(--color-gold);
+    }
+    .bs-back-btn {
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      background: none;
+      border: 1px solid rgba(245,230,211,0.3);
+      color: var(--color-cream);
+      padding: 0.5rem 1.4rem;
+      font-family: 'Oswald', sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .bs-back-btn:hover { background: rgba(245,230,211,0.1); border-color: var(--color-gold); color: var(--color-gold); }
+    .bs-back-arrow { width: 12px; height: 12px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); display: inline-block; }
+
+    /* Music section wrapper */
+    .bs-content {
+      position: relative;
+    }
+    .bs-content::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* Ambient glow (music) */
+    .ambient-glow { position: fixed; top: 0; left: 0; right: 0; bottom: 0; pointer-events: none; z-index: 0; transition: opacity 1.4s ease; opacity: 0; }
+    .ambient-glow.rock-glow { background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(139,32,48,0.12) 0%, transparent 70%); }
+    .ambient-glow.reg-glow  { background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(196,136,10,0.10) 0%, transparent 70%); }
+    .ambient-glow.pop-glow  { background: radial-gradient(ellipse 70% 50% at 50% 0%, rgba(201,169,110,0.09) 0%, transparent 70%); }
+    .ambient-glow.active { opacity: 1; }
+
+    /* Music section atmosphere */
+    section#atmosfera {
+      position: relative;
+      z-index: 1;
+      padding: 60px 48px 140px;
+      max-width: 1280px;
+      margin: 0 auto;
+      transition: background-color 1.2s ease;
+    }
+
+    .section-header { text-align: center; margin-bottom: 80px; }
+    .eyebrow { font-family: 'Cormorant Garamond', serif; font-size: 12px; font-weight: 500; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold-m); margin-bottom: 24px; display: block; }
+    .ms-ornament { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 28px; }
+    .ornament-line { width: 60px; height: 0.5px; background: linear-gradient(90deg, transparent, var(--gold-m), transparent); }
+    .ornament-diamond { width: 6px; height: 6px; background: var(--gold-m); transform: rotate(45deg); flex-shrink: 0; }
+    .ornament-dot { width: 3px; height: 3px; background: var(--gold-light); border-radius: 50%; flex-shrink: 0; }
+    .main-title { font-family: 'Playfair Display', serif; font-size: clamp(52px, 7vw, 88px); font-weight: 900; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink); line-height: 0.92; margin-bottom: 32px; }
+    .main-title em { font-style: italic; color: var(--gold-m); }
+    .ms-subtitle { font-family: 'Cormorant Garamond', serif; font-size: 18px; font-weight: 300; font-style: italic; color: var(--ink-soft); letter-spacing: 0.04em; line-height: 1.7; max-width: 500px; margin: 0 auto; }
+
+    /* Genre cards grid */
+    .genres-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 64px; }
+    .genre-card { position: relative; border-radius: 2px; overflow: hidden; cursor: pointer; transition: transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94), box-shadow 0.5s ease; box-shadow: 0 4px 32px rgba(0,0,0,0.10); }
+    .genre-card:hover { transform: translateY(-6px); box-shadow: 0 16px 56px rgba(0,0,0,0.22); }
+    .genre-card.active { transform: translateY(-4px); box-shadow: 0 20px 64px rgba(0,0,0,0.28); }
+    .card-inner { padding: 40px 32px 36px; height: 100%; display: flex; flex-direction: column; position: relative; }
+    .card-rock { background: var(--rock-bg); }
+    .card-reggaeton { background: var(--reg-bg); }
+    .card-pop { background: var(--pop-bg); }
+    .card-inner::before { content: ''; position: absolute; inset: 0; opacity: 0.06; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E"); pointer-events: none; }
+    .card-rock .card-inner { border-top: 2px solid var(--rock-accent); }
+    .card-reggaeton .card-inner { border-top: 2px solid var(--reg-accent); }
+    .card-pop .card-inner { border-top: 2px solid var(--pop-accent); }
+    .card-corner { position: absolute; top: 16px; right: 20px; font-size: 9px; letter-spacing: 0.4em; text-transform: uppercase; opacity: 0.4; }
+    .card-rock .card-corner { color: var(--rock-text); }
+    .card-reggaeton .card-corner { color: var(--reg-text); }
+    .card-pop .card-corner { color: var(--pop-text); }
+    .genre-number { font-family: 'Cormorant Garamond', serif; font-size: 11px; letter-spacing: 0.4em; font-weight: 500; margin-bottom: 16px; opacity: 0.45; }
+    .card-rock .genre-number { color: var(--rock-accent); }
+    .card-reggaeton .genre-number { color: var(--reg-accent); }
+    .card-pop .genre-number { color: var(--pop-accent); }
+    .genre-title { font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; line-height: 1.1; margin-bottom: 8px; }
+    .card-rock .genre-title { color: var(--rock-text); }
+    .card-reggaeton .genre-title { color: var(--reg-text); }
+    .card-pop .genre-title { color: var(--pop-text); }
+    .genre-sub { font-family: 'Playfair Display', serif; font-size: 13px; font-weight: 400; font-style: italic; letter-spacing: 0.06em; margin-bottom: 20px; }
+    .card-rock .genre-sub { color: var(--rock-mid); }
+    .card-reggaeton .genre-sub { color: var(--reg-mid); }
+    .card-pop .genre-sub { color: var(--pop-mid); }
+    .card-divider { height: 0.5px; margin-bottom: 20px; opacity: 0.25; }
+    .card-rock .card-divider { background: var(--rock-accent); }
+    .card-reggaeton .card-divider { background: var(--reg-accent); }
+    .card-pop .card-divider { background: var(--pop-accent); }
+    .genre-desc { font-size: 13px; font-weight: 300; font-style: italic; line-height: 1.65; margin-bottom: 28px; letter-spacing: 0.02em; opacity: 0.7; }
+    .card-rock .genre-desc { color: var(--rock-text); }
+    .card-reggaeton .genre-desc { color: var(--reg-text); }
+    .card-pop .genre-desc { color: var(--pop-text); }
+    .track-list { list-style: none; margin-bottom: 24px; flex: 1; }
+    .track-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; transition: opacity 0.2s ease; border-bottom: 0.5px solid rgba(255,255,255,0.06); position: relative; }
+    .track-item:last-child { border-bottom: none; }
+    .track-item:hover { opacity: 1 !important; }
+    .track-item:not(.playing) { opacity: 0.6; }
+    .track-item.playing { opacity: 1; }
+    .track-num { font-family: 'Cormorant Garamond', serif; font-size: 11px; letter-spacing: 0.15em; min-width: 18px; opacity: 0.4; }
+    .card-rock .track-num { color: var(--rock-text); }
+    .card-reggaeton .track-num { color: var(--reg-text); }
+    .card-pop .track-num { color: var(--pop-text); }
+    .track-info { flex: 1; min-width: 0; }
+    .track-name { font-family: 'Libre Baskerville', serif; font-size: 13px; font-weight: 400; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .card-rock .track-name { color: var(--rock-text); }
+    .card-reggaeton .track-name { color: var(--reg-text); }
+    .card-pop .track-name { color: var(--pop-text); }
+    .track-artist { font-size: 11px; font-weight: 300; letter-spacing: 0.08em; opacity: 0.5; margin-top: 2px; }
+    .card-rock .track-artist { color: var(--rock-mid); }
+    .card-reggaeton .track-artist { color: var(--reg-mid); }
+    .card-pop .track-artist { color: var(--pop-mid); }
+    .track-play-btn { width: 26px; height: 26px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0; transition: transform 0.2s ease, opacity 0.2s ease; opacity: 0; background: transparent; }
+    .track-item:hover .track-play-btn, .track-item.playing .track-play-btn { opacity: 1; }
+    .card-rock .track-play-btn { border: 0.5px solid var(--rock-accent); }
+    .card-reggaeton .track-play-btn { border: 0.5px solid var(--reg-accent); }
+    .card-pop .track-play-btn { border: 0.5px solid var(--pop-accent); }
+    .play-icon { width: 0; height: 0; border-style: solid; margin-left: 2px; }
+    .card-rock .play-icon { border-width: 4px 0 4px 7px; border-color: transparent transparent transparent var(--rock-accent); }
+    .card-reggaeton .play-icon { border-width: 4px 0 4px 7px; border-color: transparent transparent transparent var(--reg-accent); }
+    .card-pop .play-icon { border-width: 4px 0 4px 7px; border-color: transparent transparent transparent var(--pop-accent); }
+    .pause-icon { display: none; gap: 3px; }
+    .pause-bar { width: 2.5px; height: 9px; border-radius: 1px; }
+    .card-rock .pause-bar { background: var(--rock-accent); }
+    .card-reggaeton .pause-bar { background: var(--reg-accent); }
+    .card-pop .pause-bar { background: var(--pop-accent); }
+    .track-item.playing .play-icon { display: none; }
+    .track-item.playing .pause-icon { display: flex; }
+    .spotify-wrapper { margin-top: 4px; border-radius: 4px; overflow: hidden; opacity: 0; max-height: 0; transition: opacity 0.6s ease, max-height 0.6s ease; background: rgba(0,0,0,0.3); }
+    .spotify-wrapper.visible { opacity: 1; max-height: 80px; }
+    .spotify-wrapper iframe { border: none; width: 100%; height: 80px; display: block; border-radius: 4px; }
+    .select-btn { width: 100%; padding: 14px 20px; border: none; font-family: 'Cormorant Garamond', serif; font-size: 12px; font-weight: 500; letter-spacing: 0.35em; text-transform: uppercase; cursor: pointer; transition: all 0.35s ease; display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 8px; position: relative; overflow: hidden; }
+    .select-btn::before { content: ''; position: absolute; inset: 0; opacity: 0; transition: opacity 0.35s ease; }
+    .select-btn:hover::before { opacity: 0.12; }
+    .card-rock .select-btn { background: transparent; border: 0.5px solid var(--rock-accent); color: var(--rock-text); }
+    .card-rock .select-btn::before { background: var(--rock-accent); }
+    .card-rock .select-btn:hover { border-color: var(--rock-text); }
+    .card-reggaeton .select-btn { background: transparent; border: 0.5px solid var(--reg-accent); color: var(--reg-text); }
+    .card-reggaeton .select-btn::before { background: var(--reg-accent); }
+    .card-reggaeton .select-btn:hover { border-color: var(--reg-text); }
+    .card-pop .select-btn { background: transparent; border: 0.5px solid var(--pop-accent); color: var(--pop-text); }
+    .card-pop .select-btn::before { background: var(--pop-accent); }
+    .card-pop .select-btn:hover { border-color: var(--pop-text); }
+    .select-btn-line { width: 24px; height: 0.5px; transition: width 0.35s ease; }
+    .select-btn:hover .select-btn-line { width: 40px; }
+    .card-rock .select-btn-line { background: var(--rock-mid); }
+    .card-reggaeton .select-btn-line { background: var(--reg-mid); }
+    .card-pop .select-btn-line { background: var(--pop-mid); }
+    .vinyl-accent { position: absolute; bottom: -30px; right: -30px; width: 120px; height: 120px; border-radius: 50%; opacity: 0.04; pointer-events: none; }
+    .card-rock .vinyl-accent { border: 18px solid var(--rock-accent); }
+    .card-reggaeton .vinyl-accent { border: 18px solid var(--reg-accent); }
+    .card-pop .vinyl-accent { border: 18px solid var(--pop-accent); }
+    .vinyl-inner { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: 30px; height: 30px; border-radius: 50%; }
+    .card-rock .vinyl-inner { background: var(--rock-accent); }
+    .card-reggaeton .vinyl-inner { background: var(--reg-accent); }
+    .card-pop .vinyl-inner { background: var(--pop-accent); }
+    .waveform { display: none; align-items: center; gap: 2px; height: 14px; }
+    .track-item.playing .waveform { display: flex; }
+    .track-item.playing .track-num { display: none; }
+    .wave-bar { width: 2px; border-radius: 1px; animation: wave 0.8s ease-in-out infinite alternate; }
+    .card-rock .wave-bar { background: var(--rock-accent); }
+    .card-reggaeton .wave-bar { background: var(--reg-accent); }
+    .card-pop .wave-bar { background: var(--pop-accent); }
+    .wave-bar:nth-child(1){height:4px;animation-delay:0s} .wave-bar:nth-child(2){height:8px;animation-delay:0.1s} .wave-bar:nth-child(3){height:12px;animation-delay:0.2s} .wave-bar:nth-child(4){height:7px;animation-delay:0.3s} .wave-bar:nth-child(5){height:10px;animation-delay:0.4s}
+    @keyframes wave { from{transform:scaleY(1)} to{transform:scaleY(0.35)} }
+    .genre-card { animation: fadeUp 0.6s ease forwards; opacity: 0; transform: translateY(20px); }
+    .genre-card:nth-child(1){animation-delay:0.2s} .genre-card:nth-child(2){animation-delay:0.4s} .genre-card:nth-child(3){animation-delay:0.6s}
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+    .volume-bar { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 40px; padding: 16px 28px; background: rgba(26,20,16,0.04); border: 0.5px solid rgba(184,148,63,0.18); border-radius: 2px; max-width: 360px; margin-left: auto; margin-right: auto; }
+    .volume-icon { color: var(--gold-m); opacity: 0.7; font-size: 15px; flex-shrink: 0; cursor: pointer; transition: opacity 0.2s; user-select: none; }
+    .volume-icon:hover { opacity: 1; }
+    .volume-label { font-family: 'Cormorant Garamond', serif; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--gold-m); opacity: 0.6; min-width: 36px; text-align: right; flex-shrink: 0; }
+    input[type="range"].volume-slider { -webkit-appearance: none; appearance: none; flex: 1; height: 2px; background: linear-gradient(90deg, var(--gold-m) var(--vol, 80%), rgba(184,148,63,0.18) var(--vol, 80%)); border-radius: 2px; outline: none; cursor: pointer; }
+    input[type="range"].volume-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--gold-m); border: none; box-shadow: 0 0 0 3px rgba(184,148,63,0.15); }
+    input[type="range"].volume-slider::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--gold-m); border: none; cursor: pointer; }
+    .spotify-search-section { margin-top: 80px; padding-top: 64px; border-top: 0.5px solid rgba(184,148,63,0.18); max-width: 760px; margin-left: auto; margin-right: auto; }
+    .search-header { text-align: center; margin-bottom: 40px; }
+    .search-title { font-family: 'Playfair Display', serif; font-size: 22px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink); margin-bottom: 8px; }
+    .search-subtitle { font-family: 'Cormorant Garamond', serif; font-size: 14px; font-style: italic; color: var(--ink-soft); opacity: 0.6; letter-spacing: 0.04em; }
+    .search-box { display: flex; gap: 0; border: 0.5px solid rgba(184,148,63,0.35); border-radius: 2px; overflow: hidden; background: rgba(255,255,255,0.55); transition: border-color 0.2s, box-shadow 0.2s; }
+    .search-box:focus-within { border-color: var(--gold-m); box-shadow: 0 0 0 3px rgba(184,148,63,0.10); }
+    .search-input { flex: 1; border: none; background: transparent; padding: 14px 20px; font-family: 'Cormorant Garamond', serif; font-size: 15px; font-weight: 400; letter-spacing: 0.04em; color: var(--ink); outline: none; }
+    .search-input::placeholder { color: var(--ink-soft); opacity: 0.4; font-style: italic; }
+    .search-btn { padding: 14px 24px; background: var(--gold-m); border: none; cursor: pointer; font-family: 'Cormorant Garamond', serif; font-size: 11px; font-weight: 600; letter-spacing: 0.3em; text-transform: uppercase; color: var(--cream); transition: background 0.25s, opacity 0.2s; flex-shrink: 0; }
+    .search-btn:hover { background: var(--gold-light); }
+    .search-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .search-results { margin-top: 8px; background: var(--cream-deep); border: 0.5px solid rgba(184,148,63,0.25); border-radius: 2px; overflow: hidden; display: none; box-shadow: 0 12px 40px rgba(0,0,0,0.10); }
+    .search-results.visible { display: block; }
+    .search-result-item { display: flex; align-items: center; gap: 14px; padding: 12px 18px; cursor: pointer; border-bottom: 0.5px solid rgba(184,148,63,0.10); transition: background 0.15s; }
+    .search-result-item:last-child { border-bottom: none; }
+    .search-result-item:hover { background: rgba(184,148,63,0.08); }
+    .result-img { width: 40px; height: 40px; border-radius: 2px; object-fit: cover; flex-shrink: 0; background: rgba(184,148,63,0.15); }
+    .result-img-placeholder { width: 40px; height: 40px; border-radius: 2px; background: rgba(184,148,63,0.12); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--gold-m); font-size: 16px; }
+    .result-info { flex: 1; min-width: 0; }
+    .result-name { font-family: 'Libre Baskerville', serif; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .result-artist { font-family: 'Cormorant Garamond', serif; font-size: 12px; color: var(--ink-soft); opacity: 0.55; margin-top: 2px; letter-spacing: 0.03em; }
+    .result-add-btn { width: 26px; height: 26px; border-radius: 50%; border: 0.5px solid rgba(184,148,63,0.4); background: transparent; color: var(--gold-m); font-size: 18px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.2s, border-color 0.2s; }
+    .result-add-btn:hover { background: var(--gold-m); color: var(--cream); }
+    .search-loading { text-align: center; padding: 20px; font-family: 'Cormorant Garamond', serif; font-size: 13px; font-style: italic; color: var(--gold-m); opacity: 0.7; display: none; }
+    .search-loading.visible { display: block; }
+    .playlist-section { margin-top: 40px; }
+    .playlist-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 0.5px solid rgba(184,148,63,0.18); }
+    .playlist-title { font-family: 'Cormorant Garamond', serif; font-size: 11px; letter-spacing: 0.35em; text-transform: uppercase; color: var(--gold-m); opacity: 0.7; }
+    .playlist-count { font-family: 'Cormorant Garamond', serif; font-size: 11px; letter-spacing: 0.2em; color: var(--ink-soft); opacity: 0.45; }
+    .playlist-empty { text-align: center; padding: 32px 20px; font-family: 'Cormorant Garamond', serif; font-size: 14px; font-style: italic; color: var(--ink-soft); opacity: 0.35; border: 0.5px dashed rgba(184,148,63,0.20); border-radius: 2px; }
+    .playlist-tracks { display: flex; flex-direction: column; gap: 0; }
+    .playlist-track-item { display: flex; align-items: center; gap: 14px; padding: 11px 16px; border-bottom: 0.5px solid rgba(184,148,63,0.09); cursor: pointer; transition: background 0.15s; border-radius: 2px; }
+    .playlist-track-item:hover { background: rgba(184,148,63,0.06); }
+    .playlist-track-item.pl-playing { background: rgba(184,148,63,0.10); }
+    .pl-num { font-family: 'Cormorant Garamond', serif; font-size: 11px; letter-spacing: 0.15em; color: var(--gold-m); opacity: 0.45; min-width: 20px; text-align: right; }
+    .pl-img { width: 36px; height: 36px; border-radius: 2px; object-fit: cover; flex-shrink: 0; background: rgba(184,148,63,0.12); }
+    .pl-info { flex: 1; min-width: 0; }
+    .pl-name { font-family: 'Libre Baskerville', serif; font-size: 13px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pl-artist { font-family: 'Cormorant Garamond', serif; font-size: 11px; color: var(--ink-soft); opacity: 0.5; margin-top: 2px; }
+    .pl-waveform { display: none; align-items: center; gap: 2px; height: 12px; }
+    .playlist-track-item.pl-playing .pl-waveform { display: flex; }
+    .playlist-track-item.pl-playing .pl-num { display: none; }
+    .pl-wave-bar { width: 2px; border-radius: 1px; background: var(--gold-m); animation: wave 0.8s ease-in-out infinite alternate; }
+    .pl-wave-bar:nth-child(1){height:5px;animation-delay:0s} .pl-wave-bar:nth-child(2){height:9px;animation-delay:0.15s} .pl-wave-bar:nth-child(3){height:12px;animation-delay:0.3s} .pl-wave-bar:nth-child(4){height:7px;animation-delay:0.45s}
+    .pl-remove-btn { width: 22px; height: 22px; border-radius: 50%; border: 0.5px solid rgba(184,148,63,0.20); background: transparent; color: var(--ink-soft); font-size: 14px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; opacity: 0; transition: opacity 0.2s, background 0.2s; }
+    .playlist-track-item:hover .pl-remove-btn { opacity: 0.55; }
+    .pl-remove-btn:hover { background: rgba(184,148,63,0.12); opacity: 1 !important; }
+    .playlist-embed { margin-top: 20px; border-radius: 4px; overflow: hidden; opacity: 0; max-height: 0; transition: opacity 0.5s ease, max-height 0.5s ease; background: rgba(0,0,0,0.04); }
+    .playlist-embed.visible { opacity: 1; max-height: 80px; }
+    .playlist-embed iframe { border: none; width: 100%; height: 80px; display: block; border-radius: 4px; }
+    .music-footer-note { text-align: center; margin-top: 72px; opacity: 0.45; }
+    .music-footer-note p { font-size: 12px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--ink-soft); }
+    .genre-card.selected .card-inner { border-top-width: 3px; }
+    .back-to-main-wrap { text-align: center; margin-top: 64px; padding-top: 48px; border-top: 0.5px solid rgba(184,148,63,0.15); }
+    .back-to-main-btn { display: inline-flex; align-items: center; gap: 14px; padding: 14px 36px; background: transparent; border: 0.5px solid rgba(184,148,63,0.45); border-radius: 2px; font-family: 'Cormorant Garamond', serif; font-size: 12px; font-weight: 500; letter-spacing: 0.38em; text-transform: uppercase; color: var(--gold-m); cursor: pointer; transition: background 0.35s ease, border-color 0.35s ease, color 0.35s ease, transform 0.35s ease, box-shadow 0.35s ease; position: relative; overflow: hidden; }
+    .back-to-main-btn::before { content: ''; position: absolute; inset: 0; background: var(--gold-m); opacity: 0; transition: opacity 0.35s ease; }
+    .back-to-main-btn:hover::before { opacity: 0.08; }
+    .back-to-main-btn:hover { border-color: var(--gold-m); color: var(--ink); transform: translateY(-3px); box-shadow: 0 10px 32px rgba(184,148,63,0.18); }
+    .back-arrow-up { display: inline-block; width: 14px; height: 14px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg) translateY(2px); transition: transform 0.3s ease; flex-shrink: 0; }
+    .back-to-main-btn:hover .back-arrow-up { transform: rotate(45deg) translateY(-1px); }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 1024px) {
+      .pillars-grid { grid-template-columns: repeat(2, 1fr); }
+      .testimonios-grid { grid-template-columns: repeat(2, 1fr); }
+      .footer-grid { grid-template-columns: 1fr 1fr; gap: 3rem; }
+      .editorial-grid { grid-template-columns: 1fr; }
+      .editorial-visual { min-height: 400px; }
+      #historia .inner { grid-template-columns: 1fr; gap: 4rem; }
+      #reserva { grid-template-columns: 1fr; gap: 4rem; }
+      .team-grid { grid-template-columns: 1fr 1fr; }
+      .valores-grid { grid-template-columns: 1fr; }
+      .valor-item { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.04); }
+      .valor-item:last-child { border-bottom: none; }
+      .genres-grid { grid-template-columns: 1fr; gap: 32px; }
+      section#atmosfera { padding: 80px 24px 100px; }
+    }
+    @media (max-width: 768px) {
+      .nav-links, .nav-cta { display: none; }
+      .nav-hamburger { display: flex; }
+      .mobile-menu { display: none; flex-direction: column; gap: 0; background: var(--color-burgundy); position: absolute; top: 100%; left: 0; right: 0; border-top: 1px solid rgba(245,230,211,0.1); z-index: 200; }
+      .mobile-menu.open { display: flex; }
+      .mobile-menu a { display: block; padding: 1rem 2rem; color: var(--color-cream); text-decoration: none; font-family: 'Oswald', sans-serif; font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase; border-bottom: 1px solid rgba(245,230,211,0.05); transition: color .2s; cursor: pointer; }
+      .mobile-menu a:hover { color: var(--color-gold); }
+      .pillars-grid { grid-template-columns: 1fr; }
+      .testimonios-grid { grid-template-columns: 1fr; }
+      .team-grid { grid-template-columns: 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .footer-grid { grid-template-columns: 1fr; gap: 2rem; }
+      .hero-stats { gap: 1.5rem; flex-wrap: wrap; justify-content: center; }
+      .nosotros-intro { padding: 5rem 1.5rem; }
+      .editorial-text { padding: 4rem 1.5rem; }
+      #reserva { padding: 5rem 1.5rem; }
+      .equipo-header .equipo-desc { text-align: left; }
+    }
+    @media (max-width: 480px) {
+      .hero-script { font-size: 2.5rem; }
+      .hero-title { font-size: 4.5rem; }
+      .hero-barberia { letter-spacing: 0.3em; }
+      .hero-subtitle-text { letter-spacing: 0.2em; font-size: 0.75rem; }
+      .historia-img { height: 350px; }
+      .historia-badge { width: 8rem; height: 8rem; left: -1rem; bottom: -1.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- PROGRESS BAR -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- TEXTURE OVERLAY -->
+<div id="texture-overlay"></div>
+
+<!-- 3D CANVAS -->
+<div id="canvas-container"></div>
+
+<!-- ═══════════════════════════ NAVEGACIÓN PRINCIPAL ═══════════════════════════ -->
+<nav id="navbar">
+  <div class="nav-inner">
+    <div class="nav-content">
+      <div class="nav-icons">
+        <a href="https://instagram.com" target="_blank" aria-label="Instagram">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+        </a>
+        <a href="https://facebook.com" target="_blank" aria-label="Facebook">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+        </a>
+      </div>
+      <div class="nav-links">
+        <a onclick="scrollToSection('inicio')">Inicio</a>
+        <a onclick="scrollToSection('nosotros')">Nosotros</a>
+        <a onclick="scrollToSection('experiencia')">Servicios</a>
+        <a onclick="scrollToSection('equipo')">Barberos</a>
+        <a onclick="scrollToSection('testimonios')">Testimonios</a>
+      </div>
+      <a href="#reserva" class="nav-cta">Reservar Cita</a>
+      <button class="nav-hamburger" id="hamburger" aria-label="Menú">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <div class="mobile-menu" id="mobileMenu">
+      <a onclick="scrollToSection('inicio')">Inicio</a>
+      <a onclick="scrollToSection('nosotros')">Nosotros</a>
+      <a onclick="scrollToSection('experiencia')">Servicios</a>
+      <a onclick="scrollToSection('equipo')">Barberos</a>
+      <a onclick="scrollToSection('testimonios')">Testimonios</a>
+      <a onclick="scrollToSection('reserva')">Reservar Cita</a>
+    </div>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════ HERO ═══════════════════════════ -->
+<header id="inicio" class="content-overlay">
+  <div class="hero-bg"></div>
+  <div class="hero-overlay-dark"></div>
+  <div class="hero-overlay-radial"></div>
+  <div class="hero-content">
+    <p class="hero-script reveal">Tradición familiar</p>
+    <div class="hero-tagline reveal d1">
+      <span>Premium</span>
+      <div class="line"></div>
+      <span style="font-weight:700;">Desde 1970</span>
+      <div class="line"></div>
+      <span>Estilo</span>
+    </div>
+    <div class="hero-title-wrap reveal d2">
+      <h1 class="hero-title">DON QUIJOTE</h1>
+      <span class="hero-barberia">Barbería</span>
+    </div>
+    <div class="hero-subtitle-row reveal d3">
+      <div class="hline"></div>
+      <span class="hero-subtitle-text">EL CABALLERO DE LA MANCHA</span>
+      <div class="hline"></div>
+    </div>
+    <div class="hero-quote reveal d4">
+      <p>"Vive una experiencia personalizada,</p>
+      <p>desde tu música hasta tu corte ideal"</p>
+    </div>
+    <div class="hero-buttons reveal d5">
+      <a href="#reserva" class="btn-primary">Reserva tu cita</a>
+      <a onclick="openBandaSonora()" class="btn-outline" style="cursor:pointer;">♪ Elige tu Atmósfera</a>
+    </div>
+    <div class="hero-stats reveal" style="margin-top:3rem; transition-delay:0.6s;">
+      <div><p class="stat-num">55+</p><p class="stat-label">Años de Experiencia</p></div>
+      <div class="stat-sep"></div>
+      <div><p class="stat-num">3k+</p><p class="stat-label">Clientes al Año</p></div>
+      <div class="stat-sep"></div>
+      <div><p class="stat-num">100%</p><p class="stat-label">Satisfacción</p></div>
+    </div>
+  </div>
+  <div class="hero-scroll-indicator"><div class="scroll-line"></div></div>
+</header>
+
+<!-- ═══════════════════════════ EXPERIENCIA / SERVICIOS ═══════════════════════════ -->
+<section id="experiencia" class="content-overlay">
+  <div class="inner">
+    <div class="section-title">
+      <p class="section-script dark reveal">Nuestros Pilares</p>
+      <h2 class="section-h2 dark reveal d1">La Experiencia Clásica</h2>
+      <div class="divider"><div class="dline dark"></div><div class="diamond dark"></div><div class="dline dark"></div></div>
+    </div>
+    <div class="pillars-grid" style="grid-template-columns: repeat(2, 1fr); max-width: 760px; margin: 0 auto;">
+      <div class="pillar-card reveal" style="cursor:pointer;" onclick="openBandaSonora()" aria-label="Ir a Banda Sonora">
+        <div class="pillar-inner" style="position:relative;">
+          <div class="pillar-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <h3 class="pillar-title">Tu Banda Sonora</h3>
+          <p class="pillar-desc">En nuestra cabina privada, tú controlas la atmósfera. Elige el género que define tu estilo mientras trabajamos.</p>
+          <span style="display:inline-block;margin-top:1.5rem;font-family:'Oswald',sans-serif;font-size:0.6rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--color-burgundy);border-bottom:1px solid var(--color-gold);padding-bottom:2px;">Elige tu atmósfera →</span>
+        </div>
+      </div>
+      <div class="pillar-card reveal d2" style="cursor:pointer;" onclick="openCortePreciso()" aria-label="Ir a Corte Preciso">
+        <div class="pillar-inner" style="position:relative;">
+          <div class="pillar-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+          </div>
+          <h3 class="pillar-title">Corte Preciso</h3>
+          <p class="pillar-desc">No usamos moldes. Estudiamos tu fisionomía para crear un corte que resalte tu mejor versión con técnica de navaja.</p>
+          <span style="display:inline-block;margin-top:1.5rem;font-family:'Oswald',sans-serif;font-size:0.6rem;letter-spacing:0.3em;text-transform:uppercase;color:var(--color-burgundy);border-bottom:1px solid var(--color-gold);padding-bottom:2px;">Reserva tu corte →</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ NOSOTROS ═══════════════════════════ -->
+<section id="nosotros">
+  <div class="nosotros-intro">
+    <span class="script reveal">Tradición familiar</span>
+    <div class="ornament reveal d1"><span>El Caballero de la Elegancia</span></div>
+    <h2 class="reveal d2">NOSOTROS</h2>
+  </div>
+  <div class="editorial-grid">
+    <div class="editorial-text reveal-left">
+      <span class="sub-label">La Historia Detrás del Filo</span>
+      <h3>Más que un corte,<br><span>una herencia.</span></h3>
+      <div class="editorial-rule"></div>
+      <div class="editorial-copy">
+        <p>En <strong>Don Quijote Barbería</strong>, rescatamos los valores de la barbería de antaño para el caballero contemporáneo. Creemos en el valor de la conversación, en el aroma del sándalo y en la precisión que solo una mano experta puede brindar.</p>
+        <blockquote>"Buscamos la perfección no como un destino, sino como nuestro estándar diario."</blockquote>
+        <p>Nuestra misión es ofrecerte un refugio de distinción. Cada detalle, desde la música hasta la temperatura de la toalla caliente, está pensado para que tu experiencia sea única y memorable.</p>
+      </div>
+      <div class="editorial-buttons">
+        <a href="#reserva" class="btn-filled">Reserva tu cita</a>
+        <a href="#experiencia" class="btn-ghost">Nuestros Servicios</a>
+      </div>
+    </div>
+    <div class="editorial-visual">
+      <span class="year-ghost">1970</span>
+      <div class="editorial-frame reveal-right">
+        <img src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?q=80&w=1000&auto=format&fit=crop" alt="Maestro barbero">
+        <div class="quality-badge"><p>Maestría Certificada</p><p>CALIDAD</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ HISTORIA ═══════════════════════════ -->
+<section id="historia" class="content-overlay">
+  <div class="inner">
+    <div class="historia-img-wrap reveal-left">
+      <div class="historia-img-shadow"></div>
+      <img class="historia-img" src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?q=80&w=1000&auto=format&fit=crop" alt="Maestro barbero"/>
+      <div class="historia-badge"><div class="historia-badge-inner"><span>EST.</span><span>1970</span></div></div>
+    </div>
+    <div class="historia-text reveal-right">
+      <p class="script">Nuestra Raíz</p>
+      <h2 class="historia-headline">MÁS QUE OFICIO,<br/><span>ES LEGADO</span></h2>
+      <div class="historia-copy">
+        <blockquote>"Don Quijote no nació de un plan de negocios, sino de las manos curtidas de mi abuelo y la pasión heredada por el ritual del buen caballero."</blockquote>
+        <p>Cinco décadas después, mantenemos intactos los procesos: la espuma batida a mano, el afilado diario de la navaja y, sobre todo, la conversación honesta que ocurre en una silla de barbero.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ EQUIPO ═══════════════════════════ -->
+<section id="equipo">
+  <div class="equipo-header">
+    <div>
+      <span class="script reveal">Los maestros</span>
+      <h2 class="reveal d1">EL EQUIPO</h2>
+    </div>
+    <p class="equipo-desc reveal d2">Manos expertas con décadas de oficio y una pasión inquebrantable por la perfección.</p>
+  </div>
+  <div class="team-grid">
+    <div class="team-card featured reveal-left">
+      <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?q=80&w=800&auto=format&fit=crop" alt="Maestro principal">
+      <div class="team-card-overlay"><h4>Don Carlos Herrera</h4><p>Fundador &amp; Maestro Barbero · 55 años de oficio</p></div>
+    </div>
+    <div class="team-card reveal d2">
+      <img src="https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?q=80&w=600&auto=format&fit=crop" alt="Barbero senior">
+      <div class="team-card-overlay"><h4>Andrés Herrera</h4><p>Maestro Senior · 20 años</p></div>
+    </div>
+    <div class="team-card reveal d3">
+      <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=600&auto=format&fit=crop" alt="Barbero junior">
+      <div class="team-card-overlay"><h4>Miguel Torres</h4><p>Especialista en Barba · 8 años</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ TESTIMONIOS ═══════════════════════════ -->
+<section id="testimonios">
+  <div class="inner">
+    <div class="section-title">
+      <p class="section-script dark reveal">Lo que dicen</p>
+      <h2 class="section-h2 dark reveal d1">TESTIMONIOS</h2>
+      <div class="divider"><div class="dline dark"></div><div class="diamond dark"></div><div class="dline dark"></div></div>
+    </div>
+  </div>
+  <div class="testimonios-grid">
+    <div class="testimonio reveal"><div class="stars">★★★★★</div><blockquote>"Llevo diez años viniendo y nunca me ha fallado. Don Carlos tiene una habilidad con la navaja que no he visto en ningún otro lado. Es un ritual que espero cada semana."</blockquote><p class="testimonio-author">— Ricardo Montoya, Cliente desde 2014</p></div>
+    <div class="testimonio reveal d2"><div class="stars">★★★★★</div><blockquote>"El ritual completo fue una experiencia transformadora. Desde la toalla caliente hasta el masaje capilar, cada detalle está pensado. Salí sintiéndome un caballero del siglo pasado con el estilo de hoy."</blockquote><p class="testimonio-author">— Santiago Blanco, Cliente desde 2020</p></div>
+    <div class="testimonio reveal d3"><div class="stars">★★★★★</div><blockquote>"En Cartagena no hay otro lugar como este. La combinación de técnica impecable, ambiente auténtico y el trato personalizado hace que cada visita valga doble."</blockquote><p class="testimonio-author">— Alejandro Durán, Cliente desde 2018</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ VALORES ═══════════════════════════ -->
+<section id="valores">
+  <div class="valores-grid">
+    <div class="valor-item reveal"><span class="script">El Ambiente</span><div class="icon-line"></div><span class="valor-subtitle">Música &amp; Confort</span><p>Vinilos seleccionados para una atmósfera de relajación total. Jazz clásico y soul que acompaña el ritual del caballero.</p></div>
+    <div class="valor-item reveal d2"><span class="script">El Ritual</span><div class="icon-line"></div><span class="valor-subtitle">Toalla Caliente</span><p>Afeitado clásico a navaja con aceites esenciales naturales. Un proceso sagrado heredado de generación en generación.</p></div>
+    <div class="valor-item reveal d3"><span class="script">El Estilo</span><div class="icon-line"></div><span class="valor-subtitle">Corte de Autor</span><p>Asesoría personalizada basada en tu fisonomía única. Cada corte es una obra diseñada exclusivamente para ti.</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ RESERVA ═══════════════════════════ -->
+<section id="reserva">
+  <div class="reserva-left reveal-left">
+    <span class="script">Agenda tu visita</span>
+    <h2>RESERVA<br>TU CITA</h2>
+    <div class="reserva-rule"></div>
+    <p>Asegura tu lugar en el templo de la elegancia. Confirmamos tu reserva en menos de 24 horas.</p>
+    <div class="reserva-info">
+      <div class="reserva-info-item"><div class="reserva-dot"></div><p>Lun – Sáb &nbsp;·&nbsp; 9:00 AM – 8:00 PM</p></div>
+      <div class="reserva-info-item"><div class="reserva-dot"></div><p>Calle de la Tradición #123 &nbsp;·&nbsp; Cartagena de Indias</p></div>
+      <div class="reserva-info-item"><div class="reserva-dot"></div><p>+57 300 000 0000</p></div>
+    </div>
+  </div>
+  <div class="cta-form reveal-right">
+    <div class="form-row">
+      <div class="form-field"><label>Nombre</label><input type="text" placeholder="Tu nombre completo"></div>
+      <div class="form-field"><label>Teléfono</label><input type="tel" placeholder="+57 300 000 0000"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-field"><label>Servicio</label><select><option value="">Selecciona...</option><option>Corte Clásico — $45.000</option><option>Afeitado Ritual — $65.000</option><option>Ritual Completo — $120.000</option><option>Diseño de Barba — $35.000</option><option>Tratamiento Capilar — $55.000</option><option>Corte Juvenil — $30.000</option></select></div>
+      <div class="form-field"><label>Barbero</label><select><option value="">Cualquiera disponible</option><option>Don Carlos Herrera</option><option>Andrés Herrera</option><option>Miguel Torres</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="form-field"><label>Fecha</label><input type="date"></div>
+      <div class="form-field"><label>Hora</label><select><option>9:00 AM</option><option>10:00 AM</option><option>11:00 AM</option><option>12:00 PM</option><option>2:00 PM</option><option>3:00 PM</option><option>4:00 PM</option><option>5:00 PM</option><option>6:00 PM</option><option>7:00 PM</option></select></div>
+    </div>
+    <button class="btn-cta-submit" id="btnReserva">Confirmar Reserva →</button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ FOOTER ═══════════════════════════ -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand-col">
+      <p class="brand-main">DON QUIJOTE</p>
+      <span class="brand-script">Barbería</span>
+      <p>Desde 1970, el refugio del caballero que aprecia el arte del buen vivir. Legado, elegancia y precisión en cada servicio desde Cartagena de Indias.</p>
+      <div class="footer-socials">
+        <a href="https://instagram.com" target="_blank" class="footer-social-link">IG</a>
+        <a href="https://facebook.com" target="_blank" class="footer-social-link">FB</a>
+        <a href="https://wa.me/573000000000" target="_blank" class="footer-social-link">WA</a>
+      </div>
+    </div>
+    <div class="footer-col"><h5>Servicios</h5><ul><li><a onclick="scrollToSection('experiencia')">Corte Clásico</a></li><li><a onclick="scrollToSection('experiencia')">Afeitado Ritual</a></li><li><a onclick="scrollToSection('experiencia')">Ritual Completo</a></li><li><a onclick="scrollToSection('experiencia')">Diseño de Barba</a></li><li><a onclick="scrollToSection('experiencia')">Tratamiento Capilar</a></li><li><a onclick="openBandaSonora()" style="color:var(--color-gold);">♪ Banda Sonora</a></li><li><a onclick="openCortePreciso()" style="color:var(--color-gold);">✂ Corte Preciso</a></li></ul></div>
+    <div class="footer-col"><h5>Navegación</h5><ul><li><a onclick="scrollToSection('nosotros')">Nosotros</a></li><li><a onclick="scrollToSection('equipo')">El Equipo</a></li><li><a onclick="scrollToSection('testimonios')">Testimonios</a></li><li><a onclick="scrollToSection('reserva')">Reservar Cita</a></li><li><a onclick="scrollToSection('historia')">Historia</a></li></ul></div>
+    <div class="footer-col"><h5>Visítanos</h5><ul><li><a href="#">Centro Histórico</a></li><li><a href="#">Cartagena de Indias</a></li><li><a href="#">Lun–Sáb 9AM–8PM</a></li><li><a href="tel:+573000000000">+57 300 000 0000</a></li></ul></div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 Don Quijote Barbería · Todos los derechos reservados</p>
+    <p>Legado de Elegancia · Est. 1970 · Cartagena de Indias, Colombia</p>
+  </div>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     PANEL CORTE PRECISO — overlay de pantalla completa
+═══════════════════════════════════════════════════════════════════ -->
+<div id="corte-preciso" role="dialog" aria-label="Corte Preciso — Don Quijote Barbería">
+
+  <!-- Sticky top bar with back button -->
+  <div class="cp-close-btn">
+    <div class="cp-close-inner">
+      <span class="cp-close-title">✂ Don Quijote — Corte Preciso</span>
+      <button class="cp-back-btn" onclick="closeCortePreciso()">
+        <span class="cp-back-arrow"></span>
+        Volver a la Barbería
+      </button>
+    </div>
+  </div>
+
+  <div class="cp-content">
+
+    <!-- ── SIDEBAR ── -->
+    <aside class="cp-sidebar">
+      <div class="cp-sidebar-logo">
+        <div class="cp-logo-crest">✦</div>
+        <span style="font-family:'Great Vibes',cursive;color:#b8924a;font-size:1.5rem;display:block;line-height:1;margin-bottom:.4rem;">Tradición familiar</span>
+        <div style="display:flex;align-items:center;justify-content:center;gap:.5rem;margin-bottom:.4rem;">
+          <div style="height:1px;width:20px;background:rgba(184,146,74,.35);"></div>
+          <span style="font-size:8px;letter-spacing:.35em;color:rgba(240,227,200,.35);font-weight:700;text-transform:uppercase;">Desde 1970</span>
+          <div style="height:1px;width:20px;background:rgba(184,146,74,.35);"></div>
+        </div>
+        <h1 style="font-family:'Bebas Neue',sans-serif;color:#f0e3c8;font-size:2.6rem;letter-spacing:.1em;line-height:1;text-transform:uppercase;">Don Quijote</h1>
+        <span style="font-size:8px;letter-spacing:.5em;color:rgba(240,227,200,.4);font-weight:700;text-transform:uppercase;display:block;margin-top:.35rem;">Barbería</span>
+      </div>
+
+      <nav class="cp-sidebar-nav" id="cp-category-nav">
+        <div class="cp-nav-label" style="margin-bottom:.9rem;">Catálogo</div>
+        <div class="cp-nav-item active" data-category="todos"><span class="dot"></span>Todos los servicios</div>
+        <div class="cp-nav-item" data-category="ia"><span class="dot"></span>Consulta IA <span class="cp-badge">PRO</span></div>
+        <div class="cp-nav-item" data-category="cabello"><span class="dot"></span>Corte de Cabello</div>
+        <div class="cp-nav-item" data-category="barba"><span class="dot"></span>Barba &amp; Cejas</div>
+        <div class="cp-nav-item" data-category="facial"><span class="dot"></span>Tratamiento Facial</div>
+        <div class="cp-nav-item" data-category="premium" style="color:#d4af6a;"><span class="dot"></span>Experiencias Premium</div>
+      </nav>
+
+      <div class="cp-sidebar-footer">
+        <p style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.82rem;color:rgba(240,227,200,.35);text-align:center;line-height:1.7;">
+          "Vive una experiencia personalizada,<br>desde tu música hasta tu corte ideal"
+        </p>
+      </div>
+    </aside>
+
+    <!-- ── MAIN ── -->
+    <main class="cp-main">
+
+      <!-- VISTA SERVICIOS -->
+      <div id="cp-view-services" class="cp-view">
+        <header class="cp-view-header">
+          <div>
+            <span style="font-size:9px;letter-spacing:.4em;text-transform:uppercase;font-weight:700;color:rgba(0,0,0,.3);display:block;margin-bottom:.4rem;">El Caballero de la Mancha</span>
+            <h2 style="font-family:'Bebas Neue',sans-serif;font-size:3rem;line-height:1;color:#16100e;">Nuestros Servicios</h2>
+          </div>
+        </header>
+        <div class="cp-view-body">
+          <div class="cp-service-grid" id="cp-services-container"></div>
+        </div>
+      </div>
+
+      <!-- VISTA BARBEROS -->
+      <div id="cp-view-barbers" class="cp-view hidden">
+        <header class="cp-view-header" style="display:flex;align-items:flex-end;justify-content:space-between;">
+          <div>
+            <button style="display:inline-flex;align-items:center;gap:.5rem;font-size:10px;letter-spacing:.35em;text-transform:uppercase;font-weight:700;color:rgba(122,16,32,.5);cursor:pointer;border:none;background:none;transition:color .2s;margin-bottom:.9rem;" onclick="cpGoToView('services')" onmouseover="this.style.color='#7a1020'" onmouseout="this.style.color='rgba(122,16,32,.5)'">← Volver a Servicios</button>
+            <h2 style="font-family:'Bebas Neue',sans-serif;font-size:3rem;line-height:1;">Maestros Barberos</h2>
+            <span style="font-family:'Great Vibes',cursive;font-size:2rem;color:#b8924a;display:block;margin-top:.25rem;">Selecciona a tu profesional</span>
+          </div>
+          <div style="text-align:right;">
+            <span id="cp-bh-service" style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;color:#7a1020;letter-spacing:.08em;"></span>
+          </div>
+        </header>
+        <div class="cp-view-body">
+          <div class="cp-barbers-grid" id="cp-barbers-container"></div>
+        </div>
+      </div>
+
+      <!-- VISTA AGENDA -->
+      <div id="cp-view-calendar" class="cp-view hidden">
+        <header class="cp-view-header" style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <button style="display:inline-flex;align-items:center;gap:.5rem;font-size:10px;letter-spacing:.35em;text-transform:uppercase;font-weight:700;color:rgba(122,16,32,.5);cursor:pointer;border:none;background:none;transition:color .2s;margin-bottom:.9rem;" onclick="cpGoToView('barbers')" onmouseover="this.style.color='#7a1020'" onmouseout="this.style.color='rgba(122,16,32,.5)'">← Cambiar Barbero</button>
+            <h2 style="font-family:'Bebas Neue',sans-serif;font-size:2.8rem;line-height:1;">Agenda tu Cita</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:.65rem;">
+            <div style="width:34px;height:34px;border-radius:50%;overflow:hidden;border:2px solid #b8924a;">
+              <img id="cp-ch-barber-img" src="" style="width:100%;height:100%;object-fit:cover;">
+            </div>
+            <div>
+              <span style="font-size:9px;letter-spacing:.3em;text-transform:uppercase;font-weight:700;color:rgba(0,0,0,.35);display:block;">Barbero</span>
+              <span id="cp-ch-barber-name" style="font-family:'Bebas Neue',sans-serif;font-size:1.05rem;"></span>
+            </div>
+          </div>
+        </header>
+        <div class="cp-view-body">
+          <div style="display:flex;gap:2.5rem;max-width:1050px;margin:0 auto;">
+            <!-- Izquierda -->
+            <div style="flex:1;display:flex;flex-direction:column;gap:2rem;">
+              <section>
+                <div class="cp-deco-line"><span style="font-size:9px;letter-spacing:.35em;font-weight:700;text-transform:uppercase;white-space:nowrap;">1 · Selecciona el Día</span></div>
+                <div class="cp-cal-wrap">
+                  <div class="cp-cal-header">
+                    <span id="cp-cal-label" style="font-family:'Bebas Neue',sans-serif;font-size:1.4rem;letter-spacing:.1em;">MAYO 2025</span>
+                    <div style="display:flex;gap:.4rem;">
+                      <button style="border:1px solid rgba(0,0,0,.1);background:none;width:30px;height:30px;cursor:pointer;font-size:.85rem;" onclick="cpChangeMonth(-1)">‹</button>
+                      <button style="border:1px solid rgba(0,0,0,.1);background:none;width:30px;height:30px;cursor:pointer;font-size:.85rem;" onclick="cpChangeMonth(1)">›</button>
+                    </div>
+                  </div>
+                  <div class="cp-cal-grid-days">
+                    <div class="cp-cal-day-label">Dom</div><div class="cp-cal-day-label">Lun</div><div class="cp-cal-day-label">Mar</div>
+                    <div class="cp-cal-day-label">Mié</div><div class="cp-cal-day-label">Jue</div><div class="cp-cal-day-label">Vie</div><div class="cp-cal-day-label">Sáb</div>
+                  </div>
+                  <div class="cp-cal-grid" id="cp-calendar-grid"></div>
+                </div>
+              </section>
+              <section id="cp-times-section" class="cp-dimmed">
+                <div class="cp-deco-line"><span style="font-size:9px;letter-spacing:.35em;font-weight:700;text-transform:uppercase;white-space:nowrap;">2 · Elige tu Horario</span></div>
+                <div style="display:flex;flex-direction:column;gap:1.25rem;">
+                  <div>
+                    <span style="font-size:9px;letter-spacing:.25em;font-weight:700;text-transform:uppercase;color:rgba(0,0,0,.35);display:block;margin-bottom:.65rem;">Mañana</span>
+                    <div class="cp-slots-grid" id="cp-morning-slots"></div>
+                  </div>
+                  <div>
+                    <span style="font-size:9px;letter-spacing:.25em;font-weight:700;text-transform:uppercase;color:rgba(0,0,0,.35);display:block;margin-bottom:.65rem;">Tarde</span>
+                    <div class="cp-slots-grid" id="cp-afternoon-slots"></div>
+                  </div>
+                </div>
+              </section>
+            </div>
+            <!-- Resumen -->
+            <div style="width:300px;flex-shrink:0;">
+              <div class="cp-summary-card">
+                <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.9rem;text-align:center;letter-spacing:.1em;margin-bottom:1.25rem;">Tu Reserva</h3>
+                <div class="cp-summary-row">
+                  <div class="cp-summary-icon" style="background:rgba(122,16,32,.08);color:#7a1020;">✂</div>
+                  <div>
+                    <span style="font-size:9px;letter-spacing:.3em;font-weight:700;text-transform:uppercase;color:rgba(0,0,0,.35);display:block;margin-bottom:.2rem;">Servicio</span>
+                    <span id="cp-s-service" style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;line-height:1.2;display:block;">—</span>
+                  </div>
+                </div>
+                <div class="cp-summary-row">
+                  <div class="cp-summary-icon" style="background:rgba(184,146,74,.1);color:#b8924a;overflow:hidden;">
+                    <img id="cp-s-barber-img" src="" style="width:100%;height:100%;object-fit:cover;display:none;">
+                    <span id="cp-s-barber-icon">◈</span>
+                  </div>
+                  <div>
+                    <span style="font-size:9px;letter-spacing:.3em;font-weight:700;text-transform:uppercase;color:rgba(0,0,0,.35);display:block;margin-bottom:.2rem;">Barbero</span>
+                    <span id="cp-s-barber" style="font-family:'Bebas Neue',sans-serif;font-size:1.2rem;line-height:1.2;display:block;">—</span>
+                  </div>
+                </div>
+                <div class="cp-summary-row" style="border-bottom:none;">
+                  <div class="cp-summary-icon" style="background:rgba(0,0,0,.05);color:rgba(0,0,0,.35);">📅</div>
+                  <div>
+                    <span style="font-size:9px;letter-spacing:.3em;font-weight:700;text-transform:uppercase;color:rgba(0,0,0,.35);display:block;margin-bottom:.2rem;">Cita</span>
+                    <span id="cp-s-datetime" style="font-family:'Bebas Neue',sans-serif;font-size:.95rem;line-height:1.3;color:rgba(0,0,0,.4);display:block;">Selecciona fecha y hora</span>
+                  </div>
+                </div>
+                <div style="margin-top:1.75rem;padding-top:1.25rem;border-top:2px dashed rgba(0,0,0,.08);">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:1.25rem;">
+                    <span style="font-family:'Bebas Neue',sans-serif;font-size:1.1rem;opacity:.5;letter-spacing:.1em;">Total:</span>
+                    <span id="cp-s-price" style="font-family:'Bebas Neue',sans-serif;font-size:2.6rem;color:#7a1020;line-height:1;">$0</span>
+                  </div>
+                  <button class="cp-btn-primary" id="cp-btn-confirm" onclick="cpFinalCheckout()" disabled>Confirmar Reserva</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- Detail Overlay -->
+  <div id="cp-overlay">
+    <div id="cp-detail-panel">
+      <button onclick="cpCloseOverlay()" style="align-self:flex-end;font-size:9px;letter-spacing:.4em;font-weight:700;text-transform:uppercase;background:none;border:none;cursor:pointer;color:rgba(0,0,0,.4);transition:color .2s;" onmouseover="this.style.color='#7a1020'" onmouseout="this.style.color='rgba(0,0,0,.4)'">Cerrar ✕</button>
+      <div style="flex:1;margin-top:1.75rem;">
+        <span style="font-family:'Great Vibes',cursive;font-size:2.4rem;color:#b8924a;display:block;">Detalle del Servicio</span>
+        <h2 id="cp-p-name" style="font-family:'Bebas Neue',sans-serif;font-size:3.2rem;line-height:1.05;margin-top:.4rem;color:#2e1f1c;"></h2>
+        <div class="cp-panel-ornament"><span>✦</span></div>
+        <p id="cp-p-desc" style="font-family:'Cormorant Garamond',serif;font-size:1.05rem;line-height:1.8;color:rgba(22,16,14,.65);font-style:italic;margin-bottom:1.75rem;"></p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.9rem;margin-bottom:1.75rem;">
+          <div style="background:white;padding:1.25rem;border:1px solid rgba(184,146,74,.2);text-align:center;">
+            <span style="font-size:8px;letter-spacing:.35em;text-transform:uppercase;font-weight:700;color:rgba(0,0,0,.35);display:block;margin-bottom:.4rem;">Precio</span>
+            <span id="cp-p-price" style="font-family:'Bebas Neue',sans-serif;font-size:2.2rem;color:#7a1020;line-height:1;display:block;"></span>
+          </div>
+          <div style="background:white;padding:1.25rem;border:1px solid rgba(184,146,74,.2);text-align:center;">
+            <span style="font-size:8px;letter-spacing:.35em;text-transform:uppercase;font-weight:700;color:rgba(0,0,0,.35);display:block;margin-bottom:.4rem;">Duración</span>
+            <span id="cp-p-time" style="font-family:'Bebas Neue',sans-serif;font-size:2.2rem;color:#16100e;line-height:1;display:block;"></span>
+          </div>
+        </div>
+      </div>
+      <button onclick="cpGoToBarbers()" class="cp-btn-primary" style="width:100%;padding:1.2rem;font-size:1.1rem;letter-spacing:.15em;">Continuar a Barberos</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="cp-toast">
+    <span style="font-family:'Bebas Neue',sans-serif;font-size:1.05rem;letter-spacing:.1em;display:block;margin-bottom:.2rem;">¡RESERVA CONFIRMADA!</span>
+    <span id="cp-toast-msg" style="font-size:.72rem;opacity:.8;"></span>
+  </div>
+
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════════════
+     PANEL BANDA SONORA — overlay de pantalla completa
+═══════════════════════════════════════════════════════════════════ -->
+<div id="banda-sonora" role="dialog" aria-label="Banda Sonora">
+  <!-- Ambient glows (scoped here so no conflict with main page) -->
+  <div class="ambient-glow rock-glow" id="glow-rock"></div>
+  <div class="ambient-glow reg-glow"  id="glow-reg"></div>
+  <div class="ambient-glow pop-glow"  id="glow-pop"></div>
+
+  <!-- Sticky top bar with back button -->
+  <div class="bs-close-btn">
+    <div class="bs-close-inner">
+      <span class="bs-close-title">♪ Don Quijote — Banda Sonora</span>
+      <button class="bs-back-btn" onclick="closeBandaSonora()">
+        <span class="bs-back-arrow"></span>
+        Volver a la Barbería
+      </button>
+    </div>
+  </div>
+
+  <div class="bs-content">
+    <section id="atmosfera">
+      <!-- HEADER -->
+      <div class="section-header">
+        <span class="eyebrow">La música también hace parte del ritual</span>
+        <div class="ms-ornament">
+          <span class="ornament-dot"></span>
+          <span class="ornament-line"></span>
+          <span class="ornament-diamond"></span>
+          <span class="ornament-line"></span>
+          <span class="ornament-dot"></span>
+        </div>
+        <h2 class="main-title">ELIGE TU<br><em>Atmósfera</em></h2>
+        <div class="ms-ornament" style="margin-top:28px; margin-bottom:24px;">
+          <span class="ornament-line" style="width:40px;"></span>
+          <span class="ornament-dot"></span>
+          <span class="ornament-line" style="width:40px;"></span>
+        </div>
+        <p class="ms-subtitle">Selecciona el género que acompañará<br>tu experiencia en DON QUIJOTE.</p>
+      </div>
+
+      <!-- GENRE CARDS -->
+      <div class="genres-grid">
+
+        <!-- ROCK CLÁSICO -->
+        <div class="genre-card card-rock" id="card-rock" onclick="selectGenre('rock')">
+          <div class="card-inner">
+            <div class="vinyl-accent"><div class="vinyl-inner"></div></div>
+            <span class="card-corner">I</span>
+            <span class="genre-number">01 &nbsp;—&nbsp; GÉNERO</span>
+            <h3 class="genre-title">Rock<br>Clásico</h3>
+            <p class="genre-sub">Rebelde &amp; Elegante</p>
+            <div class="card-divider"></div>
+            <p class="genre-desc">Energía pura, cuero oscuro y el sonido eterno de las guitarras que definieron una era.</p>
+            <ul class="track-list" id="tracks-rock">
+              <li class="track-item playing" onclick="playTrack(event,'rock',0,'5vdp5UmvTsnMEMESIF2Ym7')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">01</span>
+                <div class="track-info"><div class="track-name">Another One Bites The Dust</div><div class="track-artist">Queen</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+              <li class="track-item" onclick="playTrack(event,'rock',1,'37ZJ0p5Jm13JPevGcx4SkF')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">02</span>
+                <div class="track-info"><div class="track-name">Livin' on a Prayer</div><div class="track-artist">Bon Jovi</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+              <li class="track-item" onclick="playTrack(event,'rock',2,'7snQQk1zcKl8gZ92AnueZW')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">03</span>
+                <div class="track-info"><div class="track-name">Sweet Child O' Mine</div><div class="track-artist">Guns N' Roses</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+            </ul>
+            <div class="spotify-wrapper visible" id="spotify-rock">
+              <iframe id="iframe-rock" src="https://open.spotify.com/embed/track/5vdp5UmvTsnMEMESIF2Ym7?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+            <button class="select-btn" onclick="selectAtmosphere(event,'rock')"><span class="select-btn-line"></span>Elegir esta atmósfera<span class="select-btn-line"></span></button>
+          </div>
+        </div>
+
+        <!-- REGGAETON CLÁSICO -->
+        <div class="genre-card card-reggaeton" id="card-reggaeton" onclick="selectGenre('reggaeton')">
+          <div class="card-inner">
+            <div class="vinyl-accent"><div class="vinyl-inner"></div></div>
+            <span class="card-corner">II</span>
+            <span class="genre-number">02 &nbsp;—&nbsp; GÉNERO</span>
+            <h3 class="genre-title">Reggaeton<br>Clásico</h3>
+            <p class="genre-sub">Urbano &amp; Nostálgico</p>
+            <div class="card-divider"></div>
+            <p class="genre-desc">Ritmo dorado, sabor latino puro. Los clásicos que encendieron una generación entera.</p>
+            <ul class="track-list" id="tracks-reggaeton">
+              <li class="track-item playing" onclick="playTrack(event,'reggaeton',0,'5YoITs1m0q8UOQ4AW7N5ga')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">01</span>
+                <div class="track-info"><div class="track-name">Gasolina</div><div class="track-artist">Daddy Yankee</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+              <li class="track-item" onclick="playTrack(event,'reggaeton',1,'1kQqiC1rS1FiuVpeBKN0QN')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">02</span>
+                <div class="track-info"><div class="track-name">Rakata</div><div class="track-artist">Wisin &amp; Yandel</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+              <li class="track-item" onclick="playTrack(event,'reggaeton',2,'0yy6SegPRLQU03ftqy8w6L')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">03</span>
+                <div class="track-info"><div class="track-name">Mayor Que Yo</div><div class="track-artist">Wisin &amp; Yandel</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+            </ul>
+            <div class="spotify-wrapper" id="spotify-reggaeton">
+              <iframe id="iframe-reggaeton" src="https://open.spotify.com/embed/track/5YoITs1m0q8UOQ4AW7N5ga?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+            <button class="select-btn" onclick="selectAtmosphere(event,'reggaeton')"><span class="select-btn-line"></span>Elegir esta atmósfera<span class="select-btn-line"></span></button>
+          </div>
+        </div>
+
+        <!-- POP CLÁSICO -->
+        <div class="genre-card card-pop" id="card-pop" onclick="selectGenre('pop')">
+          <div class="card-inner">
+            <div class="vinyl-accent"><div class="vinyl-inner"></div></div>
+            <span class="card-corner">III</span>
+            <span class="genre-number">03 &nbsp;—&nbsp; GÉNERO</span>
+            <h3 class="genre-title">Pop<br>Clásico</h3>
+            <p class="genre-sub">Nostálgico &amp; Elegante</p>
+            <div class="card-divider"></div>
+            <p class="genre-desc">La banda sonora dorada de los noventas. Emocional, limpia y eternamente elegante.</p>
+            <ul class="track-list" id="tracks-pop">
+              <li class="track-item playing" onclick="playTrack(event,'pop',0,'7J1uxwnxfQLu4APicE5Rnj')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">01</span>
+                <div class="track-info"><div class="track-name">Billie Jean</div><div class="track-artist">Michael Jackson</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+              <li class="track-item" onclick="playTrack(event,'pop',1,'47BBI51FKFwOMlIiX6m8ya')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">02</span>
+                <div class="track-info"><div class="track-name">I Want It That Way</div><div class="track-artist">Backstreet Boys</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+              <li class="track-item" onclick="playTrack(event,'pop',2,'3MjUtNVVq3C8Fn0MP3zhXa')">
+                <div class="waveform"><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div><div class="wave-bar"></div></div>
+                <span class="track-num">03</span>
+                <div class="track-info"><div class="track-name">…Baby One More Time</div><div class="track-artist">Britney Spears</div></div>
+                <button class="track-play-btn" aria-label="Play"><div class="play-icon"></div><div class="pause-icon"><div class="pause-bar"></div><div class="pause-bar"></div></div></button>
+              </li>
+            </ul>
+            <div class="spotify-wrapper" id="spotify-pop">
+              <iframe id="iframe-pop" src="https://open.spotify.com/embed/track/7J1uxwnxfQLu4APicE5Rnj?utm_source=generator&theme=0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+            <button class="select-btn" onclick="selectAtmosphere(event,'pop')"><span class="select-btn-line"></span>Elegir esta atmósfera<span class="select-btn-line"></span></button>
+          </div>
+        </div>
+
+      </div><!-- /genres-grid -->
+
+      <!-- VOLUME CONTROL -->
+      <div class="volume-bar">
+        <span class="volume-icon" id="vol-icon" onclick="toggleMute()" title="Silenciar">🔊</span>
+        <input type="range" class="volume-slider" id="volume-slider" min="0" max="100" value="80" oninput="setVolume(this.value)" aria-label="Volumen">
+        <span class="volume-label" id="vol-label">80%</span>
+      </div>
+
+      <!-- SPOTIFY SEARCH + PLAYLIST -->
+      <div class="spotify-search-section">
+        <div class="search-header">
+          <div class="ms-ornament" style="margin-bottom:20px;">
+            <span class="ornament-line" style="width:32px;"></span>
+            <span class="ornament-diamond" style="width:4px;height:4px;"></span>
+            <span class="ornament-line" style="width:32px;"></span>
+          </div>
+          <p class="search-title">Añade a tu Playlist</p>
+          <p class="search-subtitle">Busca cualquier canción en Spotify y agrégala</p>
+        </div>
+        <div class="search-box">
+          <input type="text" class="search-input" id="spotify-search-input" placeholder="Busca artista, canción o álbum…" onkeydown="if(event.key==='Enter') searchSpotify()">
+          <button class="search-btn" id="search-btn" onclick="searchSpotify()">Buscar</button>
+        </div>
+        <div class="search-loading" id="search-loading">Buscando en Spotify…</div>
+        <div class="search-results" id="search-results"></div>
+        <div class="playlist-section" id="playlist-section">
+          <div class="playlist-header">
+            <span class="playlist-title">Tu Playlist</span>
+            <span class="playlist-count" id="playlist-count">0 canciones</span>
+          </div>
+          <div class="playlist-empty" id="playlist-empty">Aún no hay canciones — busca y añade las tuyas</div>
+          <div class="playlist-tracks" id="playlist-tracks"></div>
+          <div class="playlist-embed" id="playlist-embed">
+            <iframe id="playlist-iframe" src="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <!-- FOOTER NOTE + VOLVER -->
+      <div class="music-footer-note">
+        <div class="ms-ornament" style="margin-bottom:20px;">
+          <span class="ornament-line" style="width:32px;"></span>
+          <span class="ornament-diamond" style="width:4px;height:4px;"></span>
+          <span class="ornament-line" style="width:32px;"></span>
+        </div>
+        <p>DON QUIJOTE &nbsp;·&nbsp; La barbería donde el ritual lo es todo</p>
+      </div>
+      <div class="back-to-main-wrap">
+        <button class="back-to-main-btn" onclick="closeBandaSonora()">
+          <span class="back-arrow-up"></span>
+          Volver a la Barbería
+        </button>
+      </div>
+
+    </section>
+  </div>
+</div>
+
+<!-- ═══════════════════════════ JAVASCRIPT ═══════════════════════════ -->
+<script>
+/* ── Custom cursor ── */
+(function() {
+  const cursor = document.getElementById('cursor');
+  const ring   = document.getElementById('cursorRing');
+  let mouseX = 0, mouseY = 0, ringX = 0, ringY = 0;
+  document.addEventListener('mousemove', e => {
+    mouseX = e.clientX; mouseY = e.clientY;
+    cursor.style.left = mouseX + 'px';
+    cursor.style.top  = mouseY + 'px';
+  });
+  function animateRing() {
+    ringX += (mouseX - ringX) * 0.12;
+    ringY += (mouseY - ringY) * 0.12;
+    ring.style.left = ringX + 'px';
+    ring.style.top  = ringY + 'px';
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+  document.querySelectorAll('a, button, .pillar-card, .team-card, input, select, .genre-card').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.transform = 'translate(-50%,-50%) scale(2.5)';
+      ring.style.width = '60px'; ring.style.height = '60px';
+      ring.style.borderColor = 'rgba(197,160,89,0.8)';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.transform = 'translate(-50%,-50%) scale(1)';
+      ring.style.width = '36px'; ring.style.height = '36px';
+      ring.style.borderColor = 'rgba(197,160,89,0.5)';
+    });
+  });
+})();
+
+/* ── Progress bar + navbar scroll ── */
+(function() {
+  const bar = document.getElementById('progressBar');
+  const nav = document.getElementById('navbar');
+  window.addEventListener('scroll', () => {
+    const doc   = document.documentElement;
+    const total = doc.scrollHeight - doc.clientHeight;
+    bar.style.width = (window.scrollY / total * 100) + '%';
+    if (window.scrollY > 80) nav.style.background = '#4a0a13';
+    else nav.style.background = '';
+  }, { passive: true });
+})();
+
+/* ── Mobile hamburger ── */
+(function() {
+  const btn  = document.getElementById('hamburger');
+  const menu = document.getElementById('mobileMenu');
+  btn.addEventListener('click', () => menu.classList.toggle('open'));
+  menu.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => menu.classList.remove('open'));
+  });
+})();
+
+/* ── Scroll helper ── */
+function scrollToSection(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('mobileMenu').classList.remove('open');
+}
+
+/* ── Scroll reveal (IntersectionObserver) ── */
+(function() {
+  const els = document.querySelectorAll('.reveal, .reveal-left, .reveal-right');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+    });
+  }, { threshold: 0.1, rootMargin: '0px 0px -60px 0px' });
+  els.forEach(el => observer.observe(el));
+  document.querySelectorAll('header .reveal, header .reveal-left').forEach((el, i) => {
+    setTimeout(() => el.classList.add('visible'), 300 + i * 180);
+  });
+})();
+
+/* ── Formulario reserva ── */
+(function() {
+  document.getElementById('btnReserva').addEventListener('click', function() {
+    const nombre   = document.querySelector('#reserva input[type="text"]').value.trim();
+    const telefono = document.querySelector('#reserva input[type="tel"]').value.trim();
+    const servicio = document.querySelectorAll('#reserva select')[0].value;
+    const fecha    = document.querySelector('#reserva input[type="date"]').value;
+    if (!nombre || !telefono || !servicio || !fecha) {
+      const original = this.textContent;
+      this.textContent = '⚠ Completa todos los campos';
+      this.style.background = 'rgba(0,0,0,0.4)';
+      this.style.color = 'rgba(245,230,211,0.6)';
+      setTimeout(() => { this.textContent = original; this.style.background = ''; this.style.color = ''; }, 2500);
+      return;
+    }
+    const original = this.textContent;
+    this.textContent = '✓ ¡Reserva recibida!';
+    this.style.background = '#2d6a2d';
+    this.style.color = '#fff';
+    setTimeout(() => { this.textContent = original; this.style.background = ''; this.style.color = ''; }, 3500);
+  });
+})();
+
+/* ── Three.js — Silla de Barbero 3D ── */
+(function() {
+  const container = document.getElementById('canvas-container');
+  if (!container || typeof THREE === 'undefined') return;
+  let width  = window.innerWidth;
+  let height = window.innerHeight;
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 1000);
+  camera.position.z = 8;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(width, height);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  container.appendChild(renderer.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+  const mainLight = new THREE.SpotLight(0xfff0dd, 2);
+  mainLight.position.set(5, 5, 5);
+  scene.add(mainLight);
+  const backLight = new THREE.PointLight(0xffffff, 1);
+  backLight.position.set(-5, 2, -5);
+  scene.add(backLight);
+  const leatherMat = new THREE.MeshStandardMaterial({ color: 0x2b1a16, roughness: 0.6, metalness: 0.1 });
+  const chromeMat  = new THREE.MeshStandardMaterial({ color: 0xe0e0e0, roughness: 0.05, metalness: 0.95 });
+  const chairGroup = new THREE.Group();
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.25, 0.15, 64), chromeMat); base.position.y = -2; chairGroup.add(base);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1, 32), chromeMat); stem.position.y = -1.5; chairGroup.add(stem);
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.4, 1.8), leatherMat); seat.position.y = -0.8; chairGroup.add(seat);
+  const backrest = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 0.3), leatherMat); backrest.position.set(0, 0.2, -0.8); backrest.rotation.x = -0.15; chairGroup.add(backrest);
+  const headrest = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 0.2), leatherMat); headrest.position.set(0, 1.2, -0.9); chairGroup.add(headrest);
+  const armGeo = new THREE.BoxGeometry(0.2, 0.2, 1.3);
+  const armL = new THREE.Mesh(armGeo, chromeMat); armL.position.set( 1.05, -0.4, 0);
+  const armR = new THREE.Mesh(armGeo, chromeMat); armR.position.set(-1.05, -0.4, 0);
+  chairGroup.add(armL, armR);
+  const armPadGeo = new THREE.BoxGeometry(0.25, 0.1, 1);
+  const armPadL = new THREE.Mesh(armPadGeo, leatherMat); armPadL.position.set( 1.05, -0.25, 0);
+  const armPadR = new THREE.Mesh(armPadGeo, leatherMat); armPadR.position.set(-1.05, -0.25, 0);
+  chairGroup.add(armPadL, armPadR);
+  const footrest = new THREE.Mesh(new THREE.BoxGeometry(1, 0.1, 0.6), chromeMat); footrest.position.set(0, -1.5, 1.1); chairGroup.add(footrest);
+  scene.add(chairGroup);
+  let scrollY = 0;
+  window.addEventListener('scroll', () => { scrollY = window.scrollY; }, { passive: true });
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function animate() {
+    requestAnimationFrame(animate);
+    const totalScroll = document.body.scrollHeight - window.innerHeight;
+    const t = totalScroll > 0 ? scrollY / totalScroll : 0;
+    if (t < 0.2) {
+      chairGroup.position.x = lerp(chairGroup.position.x, 0, 0.05);
+      chairGroup.position.y = lerp(chairGroup.position.y, -1, 0.05);
+      chairGroup.rotation.y = lerp(chairGroup.rotation.y, -0.5, 0.05);
+      camera.position.z    = lerp(camera.position.z, 8, 0.05);
+    } else if (t < 0.5) {
+      chairGroup.position.x = lerp(chairGroup.position.x, 3.5, 0.05);
+      chairGroup.rotation.y = lerp(chairGroup.rotation.y, 1.2, 0.05);
+      camera.position.z     = lerp(camera.position.z, 7, 0.05);
+    } else {
+      chairGroup.position.x = lerp(chairGroup.position.x, -3.5, 0.05);
+      chairGroup.rotation.y = lerp(chairGroup.rotation.y, 4.2, 0.05);
+      camera.position.z     = lerp(camera.position.z, 6, 0.05);
+    }
+    renderer.render(scene, camera);
+  }
+  animate();
+  window.addEventListener('resize', () => {
+    width = window.innerWidth; height = window.innerHeight;
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+    renderer.setSize(width, height);
+  });
+})();
+
+/* ════════════════════════════════════════════
+   BANDA SONORA — apertura / cierre
+════════════════════════════════════════════ */
+function openBandaSonora() {
+  const panel = document.getElementById('banda-sonora');
+  panel.classList.add('open');
+  // Prevent body scroll while panel is open
+  document.body.style.overflow = 'hidden';
+  panel.scrollTop = 0;
+  // Init genre selection
+  setTimeout(() => {
+    selectGenre('rock');
+    setVolume(80);
+  }, 50);
+  document.getElementById('mobileMenu').classList.remove('open');
+}
+
+function closeBandaSonora() {
+  const panel = document.getElementById('banda-sonora');
+  panel.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+/* ════════════════════════════════════════════
+   MÚSICA — lógica de géneros y tracks
+════════════════════════════════════════════ */
+let activeGenre = null;
+
+function playTrack(e, genre, idx, trackId) {
+  e.stopPropagation();
+  const list = document.getElementById('tracks-' + genre);
+  list.querySelectorAll('.track-item').forEach((item, i) => {
+    item.classList.toggle('playing', i === idx);
+  });
+  const iframe = document.getElementById('iframe-' + genre);
+  iframe.src = 'https://open.spotify.com/embed/track/' + trackId + '?utm_source=generator&theme=0';
+  const wrapper = document.getElementById('spotify-' + genre);
+  wrapper.classList.add('visible');
+}
+
+function selectGenre(genre) {
+  activeGenre = genre;
+  ['rock','reg','pop'].forEach(g => document.getElementById('glow-' + g).classList.remove('active'));
+  const glowMap = { rock: 'rock', reggaeton: 'reg', pop: 'pop' };
+  document.getElementById('glow-' + glowMap[genre]).classList.add('active');
+  document.querySelectorAll('.genre-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('card-' + genre).classList.add('selected');
+  ['rock','reggaeton','pop'].forEach(g => {
+    const w = document.getElementById('spotify-' + g);
+    if (g === genre) w.classList.add('visible');
+  });
+}
+
+function selectAtmosphere(e, genre) {
+  e.stopPropagation();
+  selectGenre(genre);
+  const btn = e.currentTarget;
+  const original = btn.innerHTML;
+  btn.style.opacity = '0.7';
+  btn.innerHTML = '<span class="select-btn-line"></span> ✓ &nbsp;Atmósfera seleccionada<span class="select-btn-line"></span>';
+  setTimeout(() => { btn.style.opacity = '1'; btn.innerHTML = original; }, 2000);
+}
+
+/* ── VOLUME CONTROL ── */
+let lastVolume = 80;
+let isMuted = false;
+
+function setVolume(val) {
+  val = parseInt(val);
+  isMuted = val === 0;
+  lastVolume = val > 0 ? val : lastVolume;
+  document.getElementById('vol-label').textContent = val + '%';
+  document.getElementById('vol-icon').textContent = val === 0 ? '🔇' : val < 40 ? '🔉' : '🔊';
+  const slider = document.getElementById('volume-slider');
+  slider.style.setProperty('--vol', val + '%');
+  slider.style.background = `linear-gradient(90deg, var(--gold-m) ${val}%, rgba(184,148,63,0.18) ${val}%)`;
+  document.querySelectorAll('.spotify-wrapper iframe, #playlist-iframe').forEach(iframe => {
+    try { iframe.contentWindow.postMessage(JSON.stringify({ command: 'volume', value: val / 100 }), 'https://open.spotify.com'); } catch(err) {}
+  });
+}
+
+function toggleMute() {
+  const slider = document.getElementById('volume-slider');
+  if (isMuted) { slider.value = lastVolume; setVolume(lastVolume); }
+  else { lastVolume = parseInt(slider.value) || 80; slider.value = 0; setVolume(0); }
+}
+
+/* ── SPOTIFY SEARCH ── */
+let playlist = [];
+let currentPlIndex = -1;
+let spotifyToken = null;
+
+async function getSpotifyToken() {
+  if (spotifyToken) return spotifyToken;
+  try {
+    const r = await fetch('https://open.spotify.com/get_access_token?reason=transport&productType=embed', { credentials: 'omit' });
+    const d = await r.json();
+    spotifyToken = d.accessToken;
+    return spotifyToken;
+  } catch(e) { return null; }
+}
+
+async function searchSpotify() {
+  const query = document.getElementById('spotify-search-input').value.trim();
+  if (!query) return;
+  const btn = document.getElementById('search-btn');
+  const loading = document.getElementById('search-loading');
+  const results = document.getElementById('search-results');
+  btn.disabled = true;
+  loading.classList.add('visible');
+  results.classList.remove('visible');
+  results.innerHTML = '';
+  try {
+    const token = await getSpotifyToken();
+    if (token) {
+      const encoded = encodeURIComponent(query);
+      const r = await fetch(`https://api.spotify.com/v1/search?q=${encoded}&type=track&limit=6&market=CO`, { headers: { 'Authorization': 'Bearer ' + token } });
+      const data = await r.json();
+      loading.classList.remove('visible');
+      const tracks = data.tracks && data.tracks.items;
+      if (!tracks || tracks.length === 0) {
+        results.innerHTML = '<div style="padding:16px 18px;font-family:Cormorant Garamond,serif;font-size:13px;font-style:italic;opacity:0.5;color:var(--ink-soft);">No se encontraron resultados.</div>';
+        results.classList.add('visible'); btn.disabled = false; return;
+      }
+      tracks.forEach(track => {
+        const trackId = track.id;
+        const name = track.name;
+        const artist = track.artists.map(a => a.name).join(', ');
+        const img = track.album.images[2]?.url || track.album.images[0]?.url || '';
+        const item = document.createElement('div');
+        item.className = 'search-result-item';
+        item.innerHTML = `${img ? `<img class="result-img" src="${img}" alt="" loading="lazy">` : `<div class="result-img-placeholder">♪</div>`}<div class="result-info"><div class="result-name">${escapeHtml(name)}</div><div class="result-artist">${escapeHtml(artist)}</div></div><button class="result-add-btn" title="Añadir a playlist" onclick="addToPlaylist(event,'${escapeAttr(name)}','${escapeAttr(artist)}','${escapeAttr(img)}','${escapeAttr(trackId)}')">+</button>`;
+        results.appendChild(item);
+      });
+    } else {
+      const encoded = encodeURIComponent(query);
+      const itRes = await fetch(`https://itunes.apple.com/search?term=${encoded}&media=music&entity=song&limit=6`);
+      const itData = await itRes.json();
+      loading.classList.remove('visible');
+      if (!itData.results || itData.results.length === 0) {
+        results.innerHTML = '<div style="padding:16px 18px;font-family:Cormorant Garamond,serif;font-size:13px;font-style:italic;opacity:0.5;color:var(--ink-soft);">No se encontraron resultados.</div>';
+        results.classList.add('visible'); btn.disabled = false; return;
+      }
+      itData.results.forEach(track => {
+        const name = track.trackName || '';
+        const artist = track.artistName || '';
+        const img = (track.artworkUrl100 || track.artworkUrl60 || '').replace('100x100', '60x60');
+        const item = document.createElement('div');
+        item.className = 'search-result-item';
+        item.innerHTML = `${img ? `<img class="result-img" src="${img}" alt="" loading="lazy">` : `<div class="result-img-placeholder">♪</div>`}<div class="result-info"><div class="result-name">${escapeHtml(name)}</div><div class="result-artist">${escapeHtml(artist)}</div></div><button class="result-add-btn" title="Añadir a playlist" onclick="addToPlaylist(event,'${escapeAttr(name)}','${escapeAttr(artist)}','${escapeAttr(img)}',null)">+</button>`;
+        results.appendChild(item);
+      });
+    }
+    results.classList.add('visible');
+  } catch(err) {
+    loading.classList.remove('visible');
+    results.innerHTML = '<div style="padding:16px 18px;font-family:Cormorant Garamond,serif;font-size:13px;font-style:italic;opacity:0.5;color:var(--ink-soft);">Error al buscar. Intenta de nuevo.</div>';
+    results.classList.add('visible');
+  }
+  btn.disabled = false;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escapeAttr(s) {
+  return String(s).replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/\n/g,' ');
+}
+
+function addToPlaylist(e, name, artist, img, trackId) {
+  e.stopPropagation();
+  if (playlist.some(t => t.name === name && t.artist === artist)) return;
+  playlist.push({ name, artist, img, trackId });
+  renderPlaylist();
+  document.getElementById('search-results').classList.remove('visible');
+  document.getElementById('spotify-search-input').value = '';
+}
+
+function removeFromPlaylist(idx) {
+  playlist.splice(idx, 1);
+  if (currentPlIndex >= playlist.length) currentPlIndex = playlist.length - 1;
+  renderPlaylist();
+  if (currentPlIndex >= 0 && playlist.length > 0) {
+    playPlaylistTrack(currentPlIndex);
+  } else {
+    currentPlIndex = -1;
+    const embed = document.getElementById('playlist-embed');
+    const oldIframe = document.getElementById('playlist-iframe');
+    if (oldIframe) oldIframe.remove();
+    const blankIframe = document.createElement('iframe');
+    blankIframe.id = 'playlist-iframe';
+    blankIframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+    blankIframe.style.cssText = 'border:none; width:100%; height:80px; display:block; border-radius:4px;';
+    embed.appendChild(blankIframe);
+    embed.classList.remove('visible');
+  }
+}
+
+function renderPlaylist() {
+  const container = document.getElementById('playlist-tracks');
+  const empty     = document.getElementById('playlist-empty');
+  const count     = document.getElementById('playlist-count');
+  count.textContent = playlist.length + (playlist.length === 1 ? ' canción' : ' canciones');
+  empty.style.display = playlist.length === 0 ? 'block' : 'none';
+  container.innerHTML = '';
+  playlist.forEach((track, i) => {
+    const item = document.createElement('div');
+    item.className = 'playlist-track-item' + (i === currentPlIndex ? ' pl-playing' : '');
+    item.onclick = () => playPlaylistTrack(i);
+    item.innerHTML = `<div class="pl-waveform"><div class="pl-wave-bar"></div><div class="pl-wave-bar"></div><div class="pl-wave-bar"></div><div class="pl-wave-bar"></div></div><span class="pl-num">${String(i+1).padStart(2,'0')}</span>${track.img ? `<img class="pl-img" src="${track.img}" alt="" loading="lazy">` : `<div class="pl-img" style="display:flex;align-items:center;justify-content:center;color:var(--gold-m);font-size:15px;">♪</div>`}<div class="pl-info"><div class="pl-name">${escapeHtml(track.name)}</div><div class="pl-artist">${escapeHtml(track.artist)}</div></div><button class="pl-remove-btn" title="Quitar" onclick="event.stopPropagation(); removeFromPlaylist(${i})">✕</button>`;
+    container.appendChild(item);
+  });
+}
+
+function playPlaylistTrack(idx) {
+  currentPlIndex = idx;
+  renderPlaylist();
+  const track = playlist[idx];
+  const embed = document.getElementById('playlist-embed');
+  let embedUrl;
+  if (track.trackId && track.trackId !== 'null') {
+    embedUrl = `https://open.spotify.com/embed/track/${track.trackId}?utm_source=generator&theme=0`;
+  } else {
+    const q = encodeURIComponent(track.name + ' ' + track.artist);
+    embedUrl = `https://open.spotify.com/embed/search/${q}?utm_source=generator&theme=0`;
+  }
+  const oldIframe = document.getElementById('playlist-iframe');
+  if (oldIframe) oldIframe.remove();
+  const newIframe = document.createElement('iframe');
+  newIframe.id = 'playlist-iframe';
+  newIframe.src = embedUrl;
+  newIframe.allow = 'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture';
+  newIframe.setAttribute('loading', 'lazy');
+  newIframe.style.cssText = 'border:none; width:100%; height:80px; display:block; border-radius:4px;';
+  embed.appendChild(newIframe);
+  embed.classList.add('visible');
+  setTimeout(() => embed.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 150);
+}
+
+// Close search results on outside click
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.search-box') && !e.target.closest('.search-results')) {
+    const r = document.getElementById('search-results');
+    if (r) r.classList.remove('visible');
+  }
+});
+
+/* ════════════════════════════════════════════
+   CORTE PRECISO — Barbería App Logic
+════════════════════════════════════════════ */
+function openCortePreciso() {
+  const panel = document.getElementById('corte-preciso');
+  panel.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  panel.scrollTop = 0;
+  cpRenderServices();
+  document.getElementById('mobileMenu').classList.remove('open');
+}
+
+function closeCortePreciso() {
+  const panel = document.getElementById('corte-preciso');
+  panel.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeBandaSonora();
+    closeCortePreciso();
+  }
+});
+
+const CP_SERVICES = [
+  { id:99, cat:'ia',      name:'Consulta Visagismo IA',  price:'Gratis', time:'10 min', desc:'Algoritmos avanzados para determinar el corte que mejor armoniza con tus facciones óseas y tipo de rostro.' },
+  { id:1,  cat:'cabello', name:'Corte Tradicional',       price:'$30',    time:'45 min', desc:'El acabado clásico inconfundible, trabajado con tijera y peine, con el sello definitivo de Don Quijote.' },
+  { id:2,  cat:'cabello', name:'Degradado Caballero',     price:'$35',    time:'50 min', desc:'Fades perfectamente limpios con terminación a navaja para un acabado de máxima precisión.' },
+  { id:3,  cat:'cabello', name:'Corte Navaja Clásico',    price:'$38',    time:'55 min', desc:'Técnica tradicional española, moldeando el cabello con navaja directa para acabados únicos.' },
+  { id:10, cat:'barba',   name:'Ritual de Barba',         price:'$25',    time:'30 min', desc:'Toallas calientes, aceites esenciales y afeitado de caballero como en la tradición de barbero.' },
+  { id:11, cat:'barba',   name:'Perfilado de Cejas',      price:'$12',    time:'15 min', desc:'Marco facial perfectamente definido a navaja para una expresión más elegante y cuidada.' },
+  { id:12, cat:'barba',   name:'Barba Completa Navaja',   price:'$32',    time:'40 min', desc:'Ritual completo con vapor, navaja de hoja y acabados de caballero del siglo pasado.' },
+  { id:30, cat:'facial',  name:'Limpieza Quijote',        price:'$40',    time:'40 min', desc:'Tratamiento facial purificante con productos premium seleccionados para la piel del caballero moderno.' },
+  { id:20, cat:'premium', name:'Experiencia Completa',    price:'$60',    time:'90 min', desc:'La experiencia definitiva: corte de cabello, ritual de barba y tratamiento facial premium en una sola cita.' }
+];
+
+const CP_BARBERS = [
+  { id:1, name:'Mateo Sánchez', role:'Maestro Principal',  specialty:'Experto en Navaja & Estilo Clásico',    img:'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=600' },
+  { id:2, name:'David Ruíz',    role:'Especialista Fades', specialty:'Degradados Modernos & Freestyle',        img:'https://images.unsplash.com/photo-1534030347209-467a5b0ad3e6?auto=format&fit=crop&q=80&w=600' },
+  { id:3, name:'Julián Ortiz',  role:'Senior Barber',      specialty:'Rituales de Barba & Cuidados Faciales', img:'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&q=80&w=600' }
+];
+
+const CP_CAT_LABELS = { ia:'IA', cabello:'Cabello', barba:'Barba', facial:'Facial', premium:'Premium' };
+const CP_MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+let cpCurrentCat = 'todos';
+let cpSelService = null, cpSelBarber = null, cpSelDate = null, cpSelTime = null;
+let cpCalYear = new Date().getFullYear(), cpCalMonth = new Date().getMonth();
+
+function cpRenderServices() {
+  const c = document.getElementById('cp-services-container');
+  c.innerHTML = '';
+  CP_SERVICES
+    .filter(s => cpCurrentCat === 'todos' || s.cat === cpCurrentCat)
+    .forEach(s => {
+      const el = document.createElement('div');
+      el.className = 'cp-service-card';
+      el.innerHTML = `
+        <div class="cp-service-cat">${CP_CAT_LABELS[s.cat] || s.cat}</div>
+        <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.6rem;line-height:1.1;margin-bottom:.65rem;color:#16100e;">${s.name}</h3>
+        <div class="cp-service-price-row">
+          <span class="cp-service-price">${s.price}</span>
+          <span class="cp-service-time">${s.time}</span>
+        </div>
+        <p style="font-family:'Cormorant Garamond',serif;font-style:italic;font-size:.9rem;color:rgba(22,16,14,.55);line-height:1.7;flex:1;margin-bottom:1.25rem;">${s.desc}</p>
+        <button class="cp-btn-select" onclick="cpOpenDetail(${s.id})">Seleccionar</button>
+      `;
+      c.appendChild(el);
+    });
+}
+
+function cpOpenDetail(id) {
+  cpSelService = CP_SERVICES.find(s => s.id === id);
+  document.getElementById('cp-p-name').textContent  = cpSelService.name;
+  document.getElementById('cp-p-desc').textContent  = cpSelService.desc;
+  document.getElementById('cp-p-price').textContent = cpSelService.price;
+  document.getElementById('cp-p-time').textContent  = cpSelService.time;
+  const ov = document.getElementById('cp-overlay');
+  ov.classList.add('open');
+  requestAnimationFrame(() => ov.classList.add('visible'));
+}
+
+function cpCloseOverlay() {
+  const ov = document.getElementById('cp-overlay');
+  ov.classList.remove('visible');
+  setTimeout(() => ov.classList.remove('open'), 400);
+}
+
+function cpGoToBarbers() {
+  cpCloseOverlay();
+  setTimeout(() => { cpRenderBarbers(); cpGoToView('barbers'); }, 350);
+}
+
+function cpRenderBarbers() {
+  document.getElementById('cp-bh-service').textContent = cpSelService ? cpSelService.name : '';
+  const c = document.getElementById('cp-barbers-container');
+  c.innerHTML = '';
+  CP_BARBERS.forEach(b => {
+    const el = document.createElement('div');
+    el.className = 'cp-barber-card';
+    el.onclick = () => cpSelectBarber(b.id);
+    el.innerHTML = `
+      <div class="cp-barber-img-wrap">
+        <img src="${b.img}" alt="${b.name}" loading="lazy">
+        <div class="cp-barber-overlay">
+          <div class="cp-barber-cta">Elegir a ${b.name.split(' ')[0]}</div>
+        </div>
+      </div>
+      <div class="cp-barber-info">
+        <span style="font-size:9px;letter-spacing:.35em;text-transform:uppercase;font-weight:700;color:#7a1020;display:block;margin-bottom:.25rem;">${b.role}</span>
+        <h3 style="font-family:'Bebas Neue',sans-serif;font-size:1.65rem;line-height:1;margin-bottom:.35rem;">${b.name}</h3>
+        <p style="font-size:.72rem;font-style:italic;color:rgba(0,0,0,.4);">${b.specialty}</p>
+      </div>
+    `;
+    c.appendChild(el);
+  });
+}
+
+function cpSelectBarber(id) {
+  cpSelBarber = CP_BARBERS.find(b => b.id === id);
+  cpSelDate = null; cpSelTime = null;
+  cpUpdateSummary();
+  document.getElementById('cp-ch-barber-img').src = cpSelBarber.img;
+  document.getElementById('cp-ch-barber-name').textContent = cpSelBarber.name;
+  cpGoToView('calendar');
+  cpRenderCalendar();
+}
+
+function cpRenderCalendar() {
+  const grid = document.getElementById('cp-calendar-grid');
+  const today = new Date();
+  grid.innerHTML = '';
+  document.getElementById('cp-cal-label').textContent = `${CP_MONTHS[cpCalMonth].toUpperCase()} ${cpCalYear}`;
+  const firstDay = new Date(cpCalYear, cpCalMonth, 1).getDay();
+  const daysInMonth = new Date(cpCalYear, cpCalMonth + 1, 0).getDate();
+  for (let i = 0; i < firstDay; i++) {
+    const empty = document.createElement('div');
+    empty.className = 'cp-cal-day disabled';
+    grid.appendChild(empty);
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dayDate = new Date(cpCalYear, cpCalMonth, d);
+    const isPast = dayDate < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    const el = document.createElement('div');
+    el.className = `cp-cal-day${isPast ? ' disabled' : ''}`;
+    el.textContent = d;
+    if (!isPast) {
+      el.onclick = () => {
+        document.querySelectorAll('.cp-cal-day').forEach(x => x.classList.remove('active'));
+        el.classList.add('active');
+        cpSelDate = `${d} de ${CP_MONTHS[cpCalMonth]}, ${cpCalYear}`;
+        document.getElementById('cp-times-section').classList.remove('cp-dimmed');
+        cpRenderSlots();
+        cpUpdateSummary();
+      };
+    }
+    grid.appendChild(el);
+  }
+}
+
+function cpChangeMonth(dir) {
+  cpCalMonth += dir;
+  if (cpCalMonth < 0) { cpCalMonth = 11; cpCalYear--; }
+  if (cpCalMonth > 11) { cpCalMonth = 0; cpCalYear++; }
+  cpSelDate = null; cpSelTime = null;
+  document.getElementById('cp-times-section').classList.add('cp-dimmed');
+  cpRenderCalendar();
+  cpUpdateSummary();
+}
+
+function cpRenderSlots() {
+  const morning   = ['09:00 AM','10:00 AM','11:00 AM','12:00 PM'];
+  const afternoon = ['02:00 PM','03:00 PM','04:00 PM','05:00 PM','06:00 PM','07:00 PM'];
+  const mc = document.getElementById('cp-morning-slots');
+  const ac = document.getElementById('cp-afternoon-slots');
+  mc.innerHTML = ''; ac.innerHTML = '';
+  morning.forEach(t => mc.appendChild(cpMakeSlot(t)));
+  afternoon.forEach(t => ac.appendChild(cpMakeSlot(t)));
+}
+
+function cpMakeSlot(time) {
+  const el = document.createElement('div');
+  el.className = 'cp-time-slot';
+  el.textContent = time;
+  el.onclick = () => {
+    document.querySelectorAll('.cp-time-slot').forEach(s => s.classList.remove('selected'));
+    el.classList.add('selected');
+    cpSelTime = time;
+    cpUpdateSummary();
+  };
+  return el;
+}
+
+function cpUpdateSummary() {
+  document.getElementById('cp-s-service').textContent = cpSelService ? cpSelService.name : '—';
+  document.getElementById('cp-s-price').textContent   = cpSelService ? cpSelService.price : '$0';
+  if (cpSelBarber) {
+    document.getElementById('cp-s-barber').textContent = cpSelBarber.name;
+    const img = document.getElementById('cp-s-barber-img');
+    const icon = document.getElementById('cp-s-barber-icon');
+    img.src = cpSelBarber.img;
+    img.style.display = 'block';
+    icon.style.display = 'none';
+  }
+  const btn = document.getElementById('cp-btn-confirm');
+  if (cpSelDate && cpSelTime) {
+    document.getElementById('cp-s-datetime').textContent = `${cpSelDate} · ${cpSelTime}`;
+    document.getElementById('cp-s-datetime').style.color = '#16100e';
+    btn.disabled = false;
+  } else {
+    document.getElementById('cp-s-datetime').textContent = cpSelDate ? `${cpSelDate} · Elige hora` : 'Selecciona fecha y hora';
+    document.getElementById('cp-s-datetime').style.color = 'rgba(0,0,0,.4)';
+    btn.disabled = true;
+  }
+}
+
+function cpGoToView(v) {
+  ['services','barbers','calendar'].forEach(name => {
+    document.getElementById('cp-view-'+name).classList.toggle('hidden', name !== v);
+  });
+}
+
+function cpFinalCheckout() {
+  const toast = document.getElementById('cp-toast');
+  document.getElementById('cp-toast-msg').textContent =
+    `${cpSelService.name} con ${cpSelBarber.name} · ${cpSelDate} a las ${cpSelTime}`;
+  toast.style.display = 'block';
+  setTimeout(() => {
+    toast.style.display = 'none';
+    cpGoToView('services');
+    cpSelService = null; cpSelBarber = null; cpSelDate = null; cpSelTime = null;
+    cpCurrentCat = 'todos';
+    document.querySelectorAll('.cp-nav-item').forEach((i,idx) => i.classList.toggle('active', idx === 0));
+    cpRenderServices();
+  }, 4000);
+}
+
+document.getElementById('cp-category-nav').addEventListener('click', e => {
+  const item = e.target.closest('.cp-nav-item');
+  if (!item) return;
+  document.querySelectorAll('.cp-nav-item').forEach(i => i.classList.remove('active'));
+  item.classList.add('active');
+  cpCurrentCat = item.dataset.category;
+  cpRenderServices();
+  cpGoToView('services');
+});
+</script>
+</body>
+</html>
